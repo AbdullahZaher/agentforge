@@ -12,4 +12,7 @@
 
 - Reject unsupported alternate project discovery configuration and nested definitions; allow only two exact regular OS metadata filenames as inventory exceptions.
 - Document mixed historical installation migration to manual integration and stricter planner scope rules.
-- Compatibility note: the legacy code-review skill replaces Claude Code 2.1.337's built-in; release acceptance remains pending. Use manual integration to retain the built-in.
+- Namespace Claude code-review as agentforge-code-review and support the narrow verified historical rename; real client requalification pending.
+
+- Stage synced file bytes outside managed discovery roots before exclusive publication; add explicit intact-state abort and exact-case JSON field validation.
+- Document LF checkout setup and record vulnerability database metadata in verbose scan logs.

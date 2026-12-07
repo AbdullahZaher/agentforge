@@ -19,7 +19,7 @@ func TestInstallVerifyIdempotent(t *testing.T){
  if e=invoke(t,dir,"sync");e!=nil{t.Fatal(e)}
  after,e:=os.ReadFile(filepath.Join(dir,lockPath));if e!=nil||!bytes.Equal(before,after){t.Fatal("lock changed",e)}
  if e=invoke(t,dir,"verify");e!=nil{t.Fatal(e)}
- for _,p:=range []string{"AGENTS.md","CLAUDE.md",".agents/skills/code-review/SKILL.md",".claude/skills/code-review/SKILL.md",".agentforge/managed/profiles/go.md"}{if _,e=os.Stat(filepath.Join(dir,p));e!=nil{t.Fatal(e)}}
+ for _,p:=range []string{"AGENTS.md","CLAUDE.md",".agents/skills/code-review/SKILL.md",".claude/skills/agentforge-code-review/SKILL.md",".agentforge/managed/profiles/go.md"}{if _,e=os.Stat(filepath.Join(dir,p));e!=nil{t.Fatal(e)}}
  if _,e=os.Stat(filepath.Join(dir,".agentforge/managed/profiles/rust.md"));!os.IsNotExist(e){t.Fatal("unselected profile installed")}
 }
 func TestUnmanagedConflict(t *testing.T){
@@ -101,4 +101,17 @@ func TestDryRunOnConflict(t *testing.T){
  dir:=t.TempDir()
  if e:=os.WriteFile(filepath.Join(dir,"AGENTS.md"),[]byte("local"),0600);e!=nil{t.Fatal(e)}
  if e:=invoke(t,dir,"init","--dry-run");e==nil{t.Fatal("dry run missed conflict")}
+}
+
+func TestVersionAndHelpAliases(t *testing.T){
+ for _,args:=range [][]string{{"-h"},{"--help"},{"--version"},{"-v"},{"init","--help"}}{
+  if e:=run(args,new(bytes.Buffer));e!=nil{t.Fatal(args,e)}
+ }
+}
+func TestAtomicExclusiveWrite(t *testing.T){
+ dir:=t.TempDir();r,e:=os.OpenRoot(dir);if e!=nil{t.Fatal(e)};defer r.Close()
+ if e=write(r,"file",[]byte("original"),false);e!=nil{t.Fatal(e)}
+ if e=write(r,"file",[]byte("replace"),false);e==nil{t.Fatal("exclusive publication overwrote existing file")}
+ b,e:=os.ReadFile(filepath.Join(dir,"file"));if e!=nil||string(b)!="original"{t.Fatal("content changed",e)}
+ es,e:=os.ReadDir(dir);if e!=nil||len(es)!=1{t.Fatal("staging file left after ordinary failure",e)}
 }

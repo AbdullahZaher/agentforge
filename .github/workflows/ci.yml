@@ -127,7 +127,7 @@ jobs:
         run: |
           set -euo pipefail
           GOBIN="$RUNNER_TEMP" go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
-          "$RUNNER_TEMP/govulncheck" ./...
+          "$RUNNER_TEMP/govulncheck" -show verbose ./...
       - name: Verify canonical bundle uses no third-party runtime modules
         shell: bash
         run: |

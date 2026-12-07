@@ -30,3 +30,18 @@ Use a clean disposable worktree/branch and a backup directory outside the reposi
 Run the new CLI init --profiles <old-profiles> --adapters manual --dry-run, then init with the same selections without dry-run, then verify. Review the diff and add links from project-owned entry instructions to the managed library. If the previous entry instruction was generated, use its reviewed backup as a reference to create a project-owned entry point. Do not restore obsolete native managed files blindly. Retain the backup until independent review. This is an explicit operator migration, not an automatic removal feature; it preserves unrelated local agent/skill files. A synthetic regression exercises this move-and-reinstall sequence. For an empty original profile selection omit --profiles. Do not perform this procedure in the active production worktree.
 
 Strict native discovery may reject benign project configuration. See ADAPTERS.md; use manual integration rather than removing project-owned settings. Exact regular .DS_Store and Thumbs.db are permitted within managed inventories; move other incidental files outside after inspection.
+
+The only supported automatic managed retirement is the historical Claude code-review skill rename to agentforge-code-review. The original canonical file must match, the old directory must contain no unrelated entries (including OS metadata), and the new path must be unoccupied. Preview, then update; use recover or abort for intact interrupted transitions. Other removals remain prohibited. The new installer stages and syncs bytes outside discovery roots and publishes fresh files via exclusive hard links; use a supported local filesystem with hard-link support, not a cross-mount or unsupported filesystem.
+
+To prevent CRLF conversion, add reviewed target .gitattributes entries before committing managed files:
+
+    /.agentforge/managed/** text eol=lf
+    /.agents/skills/** text eol=lf
+    /.codex/agents/** text eol=lf
+    /.claude/agents/** text eol=lf
+    /.claude/skills/** text eol=lf
+    /AGENTS.md text eol=lf
+    /CLAUDE.md text eol=lf
+    /agentforge.lock.json text eol=lf
+
+Never normalize a drifted file blindly; compare against the trusted canonical bundle first. The CLI does not edit project .gitattributes.

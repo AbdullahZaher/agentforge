@@ -6,4 +6,6 @@ Implemented: embedded instructions, native adapter generation, canonical lock an
 
 Remaining release gates: exact-candidate CI and substantive independent review, real-model vendor tests, independently verified artifacts and provenance, patched toolchain, owner publication authorization. See RELEASING.md.
 
-Post-release only: safe skill rename migration, optional broader adapter configuration support, additional adapters, capability-aware execution, evidence validators and benchmark-based routing. No unsupported future capability is claimed.
+Post-release only: optional broader adapter configuration support, additional adapters, capability-aware execution, evidence validators and benchmark-based routing. No unsupported future capability is claimed.
+
+The initial candidate includes a narrow historical Claude skill rename and explicit intact-state abort. Both require fresh independent qualification.

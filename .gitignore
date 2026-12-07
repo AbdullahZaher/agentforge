@@ -8,3 +8,5 @@
 evidence/private/
 
 .agentforge-pending.json
+
+/.agentforge-tmp-*

@@ -65,7 +65,7 @@ func scopeValid(s string) bool {
 	if s=="."||!fs.ValidPath(s)||!scopePath.MatchString(s){return false}
 	parts:=strings.Split(strings.ToLower(s),"/")
 	for _,part:=range parts{
-		if strings.HasSuffix(part,".")||slices.Contains([]string{".git",".agentforge","agentforge.lock.json",".agentforge-pending.json","agents.md","agents.override.md","claude.md","agents.local.md","claude.local.md","gemini.md",".codex",".claude",".agents",".github",".mcp.json",".cursor",".cursorrules",".windsurfrules",".gitmodules",".gitattributes",".gitlab-ci.yml",".husky","codeowners"},part){return false}
+		if strings.HasSuffix(part,".")||strings.HasPrefix(part,".agentforge-tmp-")||slices.Contains([]string{".git",".agentforge","agentforge.lock.json",".agentforge-pending.json","agents.md","agents.override.md","claude.md","agents.local.md","claude.local.md","gemini.md",".codex",".claude",".agents",".github",".mcp.json",".cursor",".cursorrules",".windsurfrules",".gitmodules",".gitattributes",".gitlab-ci.yml",".husky","codeowners"},part){return false}
 	}
 	if slices.Contains([]string{"security.md","contributing.md"},parts[len(parts)-1])&&(len(parts)==1||parts[0]=="docs"){return false}
 	return true

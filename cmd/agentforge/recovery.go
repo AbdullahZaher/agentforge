@@ -35,11 +35,13 @@ func recoverPending(r *os.Root,dry bool,w io.Writer)error{
  if next.Version!=forge.Version{return errors.New("recover with the same installer version that created the pending operation")}
  desired,err:=canonical(next);if err!=nil{return err}
  old:=map[string][]byte{}
+ var prev *lock
  if len(j.Before)>0{
-  prev,err:=parseLock(j.Before);if err!=nil{return err}
+  prev,err=parseLock(j.Before);if err!=nil{return err}
   old,err=canonical(prev);if err!=nil{return err}
  }
- for p:=range old{if _,ok:=desired[p];!ok{return fmt.Errorf("pending operation removes path %s",p)}}
+ retired,err:=retirements(prev,old,desired);if err!=nil{return err}
+ if err=checkRetired(r,retired);err!=nil{return err}
  current,err:=read(r,lockPath)
  missing:=errors.Is(err,fs.ErrNotExist)
  if err!=nil&&!missing{return err}
@@ -57,12 +59,13 @@ func recoverPending(r *os.Root,dry bool,w io.Writer)error{
   if prior,ok:=old[p];!ok||!bytes.Equal(prior,data){return fmt.Errorf("unexpected bytes at %s; manual recovery required",p)}
   changes[p]=true
  }
- if err=verifyInventory(r,desired);err!=nil{return err}
+ if err=verifyInventory(r,withRetired(desired,retired));err!=nil{return err}
  for _,p:=range sorted(changes){fmt.Fprintln(w,"RECOVER",p)}
+ for _,p:=range sorted(retired){fmt.Fprintln(w,"RETIRE",p)}
  lockChange:=missing||!bytes.Equal(current,j.After)
  if lockChange{fmt.Fprintln(w,"WRITE",lockPath)}
  if dry{fmt.Fprintln(w,"Recovery preview; no files changed. Inspect the pending selection and Git diff before applying.");return nil}
- if err=applyChanges(r,desired,changes,j.After,lockChange,!missing,write);err!=nil{return err}
+ if err=applyTransition(r,desired,changes,retired,j.After,lockChange,!missing);err!=nil{return err}
  if err=verify(r,next);err!=nil{return err}
  if err=r.Remove(pendingPath);err!=nil{return err}
  fmt.Fprintln(w,"Recovery completed; review Git diff.")

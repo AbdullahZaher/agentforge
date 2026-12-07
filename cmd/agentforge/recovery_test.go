@@ -80,3 +80,45 @@ func TestRecoverRejectsSymlinkedJournal(t *testing.T){
  if e:=invoke(t,dir,"recover");e==nil{t.Fatal("accepted journal symlink")}
  b,e:=os.ReadFile(outside);if e!=nil||string(b)!="outside data"{t.Fatal("outside data modified",e)}
 }
+
+func TestAbortInitialInstall(t *testing.T){
+ dir:=t.TempDir();r,out,_:=pendingFixture(t,dir,nil)
+ if e:=write(r,"AGENTS.md",out["AGENTS.md"],false);e!=nil{t.Fatal(e)}
+ putExtra(t,dir,"PROJECT.md","local")
+ if e:=invoke(t,dir,"abort","--dry-run");e!=nil{t.Fatal(e)}
+ if _,e:=os.Stat(filepath.Join(dir,"AGENTS.md"));e!=nil{t.Fatal("preview modified file")}
+ if e:=invoke(t,dir,"abort");e!=nil{t.Fatal(e)}
+ if _,e:=os.Stat(filepath.Join(dir,"AGENTS.md"));!os.IsNotExist(e){t.Fatal("canonical new file remains")}
+ if _,e:=os.Stat(filepath.Join(dir,pendingPath));!os.IsNotExist(e){t.Fatal("marker remains")}
+ b,e:=os.ReadFile(filepath.Join(dir,"PROJECT.md"));if e!=nil||string(b)!="local"{t.Fatal("lost project data")}
+ if e=invoke(t,dir,"init");e!=nil{t.Fatal(e)}
+}
+func TestAbortRejectsUnexpectedBytes(t *testing.T){
+ dir:=t.TempDir();r,_,_:=pendingFixture(t,dir,nil)
+ if e:=write(r,"AGENTS.md",[]byte("local"),false);e!=nil{t.Fatal(e)}
+ if e:=invoke(t,dir,"abort");e==nil{t.Fatal("accepted unexpected bytes")}
+ b,e:=os.ReadFile(filepath.Join(dir,"AGENTS.md"));if e!=nil||string(b)!="local"{t.Fatal("lost data",e)}
+}
+func TestRecoverAndAbortHistoricalRename(t *testing.T){
+ for _,cmd:=range []string{"recover","abort"}{
+  t.Run(cmd,func(t *testing.T){
+   dir:=t.TempDir();if e:=installLegacyFixture(dir,"0.1.0-dev.4");e!=nil{t.Fatal(e)}
+   before,e:=os.ReadFile(filepath.Join(dir,lockPath));if e!=nil{t.Fatal(e)}
+   r,out,_:=pendingFixture(t,dir,before)
+   if e=write(r,newReviewSkill,out[newReviewSkill],false);e!=nil{t.Fatal(e)}
+   if e=r.Remove(oldReviewSkill);e!=nil{t.Fatal(e)}
+   if e=invoke(t,dir,cmd,"--dry-run");e!=nil{t.Fatal(e)}
+   if e=invoke(t,dir,cmd);e!=nil{t.Fatal(e)}
+   if e=invoke(t,dir,"verify");e!=nil{t.Fatal(e)}
+   if cmd=="abort"{b,e:=os.ReadFile(filepath.Join(dir,lockPath));if e!=nil||!bytes.Equal(b,before){t.Fatal("old lock not restored",e)};if _,e=os.Stat(filepath.Join(dir,newReviewSkill));!os.IsNotExist(e){t.Fatal("new skill remains")}}
+   if cmd=="recover"{if _,e=os.Stat(filepath.Join(dir,oldReviewSkill));!os.IsNotExist(e){t.Fatal("old skill remains")}}
+  })
+ }
+}
+func TestRetirementPreservesLocalMetadata(t *testing.T){
+ dir:=t.TempDir();if e:=installLegacyFixture(dir,"0.1.0-dev.4");e!=nil{t.Fatal(e)}
+ p:=".claude/skills/code-review/.DS_Store"
+ putExtra(t,dir,p,"metadata")
+ if e:=invoke(t,dir,"update");e==nil{t.Fatal("retired directory with local metadata accepted")}
+ b,e:=os.ReadFile(filepath.Join(dir,p));if e!=nil||string(b)!="metadata"{t.Fatal("local metadata removed",e)}
+}

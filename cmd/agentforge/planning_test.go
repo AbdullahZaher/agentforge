@@ -37,7 +37,7 @@ func TestPlanRejectsUnsafe(t *testing.T){
 	for i,c:=range cases{if _,err:=planRegistry(registry{Schema:1,MaxParallel:4,Tasks:c});err==nil{t.Fatalf("accepted case %d",i)}}
 }
 func TestStrictJSON(t *testing.T){
-	for _,b:=range []string{`{"schema":1,"Schema":2}`,`{"schema":1,"ſchema":2}`,`{"schema":1,"schema":2}`,`{"schema":1}{}`,`{"unknown":1}`,`{"tasks":[{"id":"T","ID":"U"}]}`}{
+	for _,b:=range []string{`{"schema":1,"Schema":2}`,`{"schema":1,"ſchema":2}`,`{"schema":1,"schema":2}`,`{"schema":1}{}`,`{"unknown":1}`,`{"Schema":1}`,`{"tasks":[{"ID":"T"}]}`,`{"tasks":[{"id":"T","ID":"U"}]}`}{
 		var r registry;if err:=decodeStrict([]byte(b),&r);err==nil{t.Fatalf("accepted %s",b)}
 	}
 }
@@ -54,6 +54,8 @@ func TestCompatibleUpgrade(t *testing.T) {
    if err=invoke(t,dir,"update");err!=nil{t.Fatal(err)}
    after,err=os.ReadFile(p);if err!=nil||!strings.Contains(string(after),"1.0.0"){t.Fatal("version not upgraded",err)}
    if err=invoke(t,dir,"verify");err!=nil{t.Fatal(err)}
+   if _,err=os.Stat(filepath.Join(dir,oldReviewSkill));!os.IsNotExist(err){t.Fatal("legacy skill remains",err)}
+   if _,err=os.Stat(filepath.Join(dir,newReviewSkill));err!=nil{t.Fatal("namespaced skill missing",err)}
    if _,err=os.Stat(filepath.Join(dir,".agentforge/managed/templates/TASKS.json"));err!=nil{t.Fatal("missing new template",err)}
   })
  }
@@ -85,7 +87,7 @@ func TestHistoricalBundleMatchesUnchangedContent(t *testing.T){
   as:=[]string{"claude","codex","generic"}
   old,err:=renderVersion(version,ps,as);if err!=nil{t.Fatal(err)}
   current,err:=render(ps,as);if err!=nil{t.Fatal(err)}
-  for p,b:=range old{if string(b)!=string(current[p]){t.Fatalf("unexpected historical drift: %s",p)}}
+  for p,b:=range old{if p==oldReviewSkill{if string(namespacedReview(b))!=string(current[newReviewSkill]){t.Fatal("unexpected skill rename")};continue};if string(b)!=string(current[p]){t.Fatalf("unexpected historical drift: %s",p)}}
   delta:=1;if version=="0.1.0-dev.4"{delta=0};if len(current)!=len(old)+delta{t.Fatal("unexpected historical inventory difference")}
  }
 }

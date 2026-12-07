@@ -75,7 +75,9 @@ func render(ps,as []string) (map[string][]byte,error) {
  }
  if strings.HasPrefix(rel,"skills/") {
  if slices.Contains(as,"codex"){out[".agents/"+rel]=b}
- if slices.Contains(as,"claude"){out[".claude/"+rel]=b}
+ if slices.Contains(as,"claude"){
+ if rel=="skills/code-review/SKILL.md"{out[newReviewSkill]=namespacedReview(b)}else{out[".claude/"+rel]=b}
+ }
  }
  return nil
  });if e!=nil{return nil,e}
@@ -131,24 +133,24 @@ func verify(r *os.Root,l *lock)error{
 func write(r *os.Root,p string,b []byte,replace bool)error{
  if e:=check(r,p);e!=nil{return e}
  if d:=path.Dir(p);d!="."{if e:=r.MkdirAll(d,0755);e!=nil{return e}}
- if !replace {
- f,e:=r.OpenFile(p,os.O_WRONLY|os.O_CREATE|os.O_EXCL,0644);if e!=nil{return e}
- _,e=f.Write(b);if e==nil{e=f.Sync()};ce:=f.Close()
- if e=errors.Join(e,ce);e!=nil{return errors.Join(e,r.Remove(p))}
- return nil
- }
+ // Stage complete synced bytes outside discovery roots. Link publishes a
+ // new name exclusively; rename replaces an existing managed file.
  nonce:=make([]byte,16);if _,e:=rand.Read(nonce);e!=nil{return e}
- tmp:=path.Join(path.Dir(p),".agentforge-tmp-"+hex.EncodeToString(nonce))
+ tmp:=".agentforge-tmp-"+hex.EncodeToString(nonce)
  f,e:=r.OpenFile(tmp,os.O_WRONLY|os.O_CREATE|os.O_EXCL,0644);if e!=nil{return e}
  defer r.Remove(tmp)
  _,e=f.Write(b);if e==nil{e=f.Sync()};ce:=f.Close();if e=errors.Join(e,ce);e!=nil{return e}
+ if !replace{return r.Link(tmp,p)}
  return r.Rename(tmp,p)
 }
 func install(r *os.Root,l *lock,ps,as []string,dry bool,w io.Writer)error{
  if l!=nil{if e:=verify(r,l);e!=nil{return e}}
  out,e:=render(ps,as);if e!=nil{return e}
  next:=lock{Schema:1,Version:forge.Version,Profiles:ps,Adapters:as,Files:map[string]string{}}
- if l!=nil{for _,p:=range sorted(l.Files){if _,ok:=out[p];!ok{return fmt.Errorf("managed removal requires manual migration: %s",p)}}}
+ prior:=map[string][]byte{}
+ if l!=nil{prior,e=canonical(l);if e!=nil{return e}}
+ retired,e:=retirements(l,prior,out);if e!=nil{return e}
+ if e=checkRetired(r,retired);e!=nil{return e}
  changes:=map[string]bool{}
  for _,p:=range sorted(out){
  b,e:=read(r,p);next.Files[p]=digest(out[p])
@@ -157,16 +159,17 @@ func install(r *os.Root,l *lock,ps,as []string,dry bool,w io.Writer)error{
  if bytes.Equal(b,out[p]){continue}
  changes[p]=true
  }
- if e:=verifyInventory(r,out);e!=nil{return e}
+ if e:=verifyInventory(r,withRetired(out,retired));e!=nil{return e}
  lb,e:=json.MarshalIndent(next,"","  ");if e!=nil{return e};lb=append(lb,'\n')
  old,e:=read(r,lockPath);if e!=nil&&!errors.Is(e,fs.ErrNotExist){return e}
  lockChange:=!bytes.Equal(old,lb)
  for _,p:=range sorted(changes){action:="CREATE";if changes[p]{action="UPDATE"};fmt.Fprintln(w,action,p)}
+ for _,p:=range sorted(retired){fmt.Fprintln(w,"RETIRE",p)}
  if lockChange{fmt.Fprintln(w,"WRITE",lockPath)}
  if dry{fmt.Fprintln(w,"Dry run: no files written.");return nil}
  if len(changes)>0||lockChange{
   if e:=beginPending(r,old,lb);e!=nil{return e}
-  if e:=applyChanges(r,out,changes,lb,lockChange,l!=nil,write);e!=nil{return fmt.Errorf("pending installation retained; run recover after inspection: %w",e)}
+  if e:=applyTransition(r,out,changes,retired,lb,lockChange,l!=nil);e!=nil{return fmt.Errorf("pending installation retained; run recover after inspection: %w",e)}
   if e:=verify(r,&next);e!=nil{return e}
   if e:=r.Remove(pendingPath);e!=nil{return fmt.Errorf("installation verified but pending marker remains: %w",e)}
  }
@@ -174,13 +177,13 @@ func install(r *os.Root,l *lock,ps,as []string,dry bool,w io.Writer)error{
  return nil
 }
 func run(args []string,w io.Writer)error{
- if len(args)==0||args[0]=="help"||args[0]=="--help" {fmt.Fprintln(w,"agentforge <init|update|sync|recover|verify|status|detect|profiles|context|plan|version> [--root DIR] [--profiles LIST] [--adapters LIST] [--dry-run]");return nil}
- cmd:=args[0];f:=flag.NewFlagSet(cmd,flag.ContinueOnError);f.SetOutput(w)
+ if len(args)==0||args[0]=="help"||args[0]=="--help"||args[0]=="-h" {fmt.Fprintln(w,"agentforge <init|update|sync|recover|abort|verify|status|detect|profiles|context|plan|version> [--root DIR] [--profiles LIST] [--adapters LIST] [--dry-run]");return nil}
+ cmd:=args[0];if cmd=="--version"||cmd=="-v"{if len(args)!=1{return errors.New("unexpected arguments")};fmt.Fprintln(w,forge.Version);return nil};f:=flag.NewFlagSet(cmd,flag.ContinueOnError);f.SetOutput(w)
  root:=f.String("root",".","target directory");ps:=f.String("profiles","","comma-separated profile names");as:=f.String("adapters","","generic,codex,claude,manual");dry:=f.Bool("dry-run",false,"preview without writing")
  role:=f.String("role","","context role, e.g. A03");tasks:=f.String("tasks","work/tasks.json","project-relative task registry")
- if e:=f.Parse(args[1:]);e!=nil{return e};if f.NArg()!=0{return errors.New("unexpected arguments")}
- if cmd=="recover"&&(*ps!=""||*as!=""){return errors.New("recover uses the recorded selection")}
- if cmd!="init"&&cmd!="sync"&&cmd!="update"&&cmd!="recover"&&(*ps!=""||*as!=""||*dry){return errors.New("installation flags require init, sync or update")}
+ if e:=f.Parse(args[1:]);e!=nil{if errors.Is(e,flag.ErrHelp){return nil};return e};if f.NArg()!=0{return errors.New("unexpected arguments")}
+ if (cmd=="recover"||cmd=="abort")&&(*ps!=""||*as!=""){return errors.New("recovery uses the recorded selection")}
+ if cmd!="init"&&cmd!="sync"&&cmd!="update"&&cmd!="recover"&&cmd!="abort"&&(*ps!=""||*as!=""||*dry){return errors.New("installation flags require init, sync or update")}
  if cmd!="context"&&*role!=""{return errors.New("--role requires context")}
  if cmd!="plan"&&*tasks!="work/tasks.json"{return errors.New("--tasks requires plan")}
  if cmd=="version"{fmt.Fprintln(w,forge.Version);return nil}
@@ -191,7 +194,7 @@ func run(args []string,w io.Writer)error{
  for _,p:=range sorted(markers){st,e:=r.Lstat(p);if e==nil&&st.Mode().IsRegular(){fmt.Fprintln(w,markers[p],p)}}
  fmt.Fprintln(w,"Hints only; confirm profiles and assurance manually.");return nil
  }
- if cmd=="recover"{return recoverPending(r,*dry,w)}
+ if cmd=="recover"||cmd=="abort"{if _,e:=r.Lstat(pendingPath);errors.Is(e,fs.ErrNotExist){return errors.New("no pending installation")};if cmd=="abort"{return abortPending(r,*dry,w)};return recoverPending(r,*dry,w)}
  if _,e:=r.Lstat(pendingPath);e==nil{return errors.New("pending installation: stop other agents and inspect recover --dry-run")}else if !errors.Is(e,fs.ErrNotExist){return e}
  l,e:=load(r);if e!=nil{return e}
  switch cmd {
