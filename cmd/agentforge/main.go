@@ -124,9 +124,9 @@ func canonical(l *lock)(map[string][]byte,error){
  return expected,nil
 }
 func verify(r *os.Root,l *lock)error{
- if _,e:=canonical(l);e!=nil{return e}
+ expected,e:=canonical(l);if e!=nil{return e}
  for _,p:=range sorted(l.Files){b,e:=read(r,p);if e!=nil{return fmt.Errorf("%s: %w",p,e)};if digest(b)!=l.Files[p]{return fmt.Errorf("managed drift: %s",p)}}
- return nil
+ return verifyInventory(r,expected)
 }
 func write(r *os.Root,p string,b []byte,replace bool)error{
  if e:=check(r,p);e!=nil{return e}
@@ -157,6 +157,7 @@ func install(r *os.Root,l *lock,ps,as []string,dry bool,w io.Writer)error{
  if bytes.Equal(b,out[p]){continue}
  changes[p]=true
  }
+ if e:=verifyInventory(r,out);e!=nil{return e}
  lb,e:=json.MarshalIndent(next,"","  ");if e!=nil{return e};lb=append(lb,'\n')
  old,e:=read(r,lockPath);if e!=nil&&!errors.Is(e,fs.ErrNotExist){return e}
  lockChange:=!bytes.Equal(old,lb)

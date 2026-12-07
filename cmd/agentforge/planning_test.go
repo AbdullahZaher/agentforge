@@ -29,6 +29,8 @@ func TestPlanRejectsUnsafe(t *testing.T){
 		{taskExample("T1","A04","READY",[]string{"../outside"},nil)},
 		{taskExample("T1","A04","READY",[]string{".git/config"},nil)},
 		{taskExample("T1","A04","READY",[]string{".agentforge-pending.json"},nil)},
+		{taskExample("T1","A04","READY",[]string{".github/workflows/ci.yml"},nil)},
+		{taskExample("T1","A04","READY",[]string{"SECURITY.md"},nil)},
 		{taskExample("T1","A04","IN_PROGRESS",[]string{"src"},nil),taskExample("T2","A06","IN_PROGRESS",[]string{"src/test"},nil)},
 		{taskExample("T1","A04","DONE",nil,[]string{"MISSING"})},
 	}
@@ -40,7 +42,7 @@ func TestStrictJSON(t *testing.T){
 	}
 }
 func TestCompatibleUpgrade(t *testing.T) {
- for _,version:=range []string{"0.1.0-dev.2","0.1.0-dev.3"} {
+ for _,version:=range []string{"0.1.0-dev.2","0.1.0-dev.3","0.1.0-dev.4"} {
   t.Run(version,func(t *testing.T){
    dir:=t.TempDir()
    if err:=installLegacyFixture(dir,version);err!=nil{t.Fatal(err)}
@@ -50,7 +52,7 @@ func TestCompatibleUpgrade(t *testing.T) {
    if err=invoke(t,dir,"update","--dry-run");err!=nil{t.Fatal(err)}
    after,err:=os.ReadFile(p);if err!=nil||string(after)!=string(b){t.Fatal("preview changed lock",err)}
    if err=invoke(t,dir,"update");err!=nil{t.Fatal(err)}
-   after,err=os.ReadFile(p);if err!=nil||!strings.Contains(string(after),"0.1.0-dev.4"){t.Fatal("version not upgraded",err)}
+   after,err=os.ReadFile(p);if err!=nil||!strings.Contains(string(after),"1.0.0"){t.Fatal("version not upgraded",err)}
    if err=invoke(t,dir,"verify");err!=nil{t.Fatal(err)}
    if _,err=os.Stat(filepath.Join(dir,".agentforge/managed/templates/TASKS.json"));err!=nil{t.Fatal("missing new template",err)}
   })
@@ -76,7 +78,7 @@ func installLegacyFixture(dir,version string) error {
  return write(r,lockPath,append(lb,'\n'),false)
 }
 func TestHistoricalBundleMatchesUnchangedContent(t *testing.T){
- for _,version:=range []string{"0.1.0-dev.2","0.1.0-dev.3"}{
+ for _,version:=range []string{"0.1.0-dev.2","0.1.0-dev.3","0.1.0-dev.4"}{
   ps,err:=profiles();if err!=nil{t.Fatal(err)}
   // Choose all technology profiles but a single assurance tier.
   ps=slices.DeleteFunc(ps,func(p string)bool{return p=="standard"||p=="critical"})
@@ -84,7 +86,7 @@ func TestHistoricalBundleMatchesUnchangedContent(t *testing.T){
   old,err:=renderVersion(version,ps,as);if err!=nil{t.Fatal(err)}
   current,err:=render(ps,as);if err!=nil{t.Fatal(err)}
   for p,b:=range old{if string(b)!=string(current[p]){t.Fatalf("unexpected historical drift: %s",p)}}
-  if len(current)!=len(old)+1{t.Fatal("expected exactly one added template")}
+  delta:=1;if version=="0.1.0-dev.4"{delta=0};if len(current)!=len(old)+delta{t.Fatal("unexpected historical inventory difference")}
  }
 }
 func TestHistoricalUpgradeConflict(t *testing.T){

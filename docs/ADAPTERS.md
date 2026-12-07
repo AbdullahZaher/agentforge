@@ -13,8 +13,12 @@ Codex definitions use name, description and developer_instructions. Codex custom
 
 Claude definitions use name, description and model inheritance. A11 additionally limits its tool list to Read, Grep, Glob and must disclose checks it cannot run. External isolation and reviewer independence remain mandatory for both vendors.
 
-Current validation: generated file tests are in CI; actual vendor runtime discovery/invocation must be tested separately before claiming compatibility.
+CI validates generated files. Client discovery/delegation is distinct from real-model execution; release qualification must record actual supported client versions, permissions and limitations.
 
 References:
 - https://developers.openai.com/codex/subagents
 - https://code.claude.com/docs/en/sub-agents
+
+## Discovery and prerequisites
+
+The selected project discovery directories are exclusive managed namespaces: .codex/agents, .agents/skills, .claude/agents and .claude/skills as applicable. Extra entries fail verification rather than being removed. For mixed local configurations use manual integration. This does not verify user-level definitions, plugins, alternate discovery paths, global settings or model behavior. Check actual client discovery before relying on A11. Codex requires a trusted project for project-level custom agents; verify trust only for an inspected repository. Nested delegation can require explicit agents.max_depth=2 (or the appropriate supported configuration); do not change global settings automatically. Use a separate read-only sandbox for A11. Claude's code-review skill name may conflict with a built-in; the initial release retains the legacy name for safe upgrades. Confirm which skill resolves, or use manual integration. Do not claim universal compatibility.

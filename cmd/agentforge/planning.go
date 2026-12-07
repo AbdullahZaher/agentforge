@@ -15,7 +15,7 @@ import (
 	forge "github.com/AbdullahZaher/agentforge"
 )
 
-func supportedVersion(v string) bool { return v==forge.Version || v=="0.1.0-dev.2" || v=="0.1.0-dev.3" }
+func supportedVersion(v string) bool { return v==forge.Version || v=="0.1.0-dev.2" || v=="0.1.0-dev.3" || v=="0.1.0-dev.4" }
 
 var taskID=regexp.MustCompile(`^[A-Z][A-Z0-9_-]{0,63}$`)
 var scopePath=regexp.MustCompile(`^[A-Za-z0-9._/-]+$`)
@@ -65,7 +65,7 @@ func scopeValid(s string) bool {
 	if s=="."||!fs.ValidPath(s)||!scopePath.MatchString(s){return false}
 	for _,part:=range strings.Split(s,"/"){
 		l:=strings.ToLower(part)
-		if strings.HasSuffix(part,".")||l==".git"||l==".agentforge"||l=="agentforge.lock.json"||l==".agentforge-pending.json"||l=="agents.md"||l=="claude.md"||l==".codex"||l==".claude"||l==".agents"{return false}
+		if strings.HasSuffix(part,".")||l==".git"||l==".agentforge"||l=="agentforge.lock.json"||l==".agentforge-pending.json"||l=="agents.md"||l=="claude.md"||l==".codex"||l==".claude"||l==".agents"||l==".github"||l=="security.md"||l=="contributing.md"||l=="codeowners"||l=="gemini.md"||l=="agents.local.md"||l=="claude.local.md"{return false}
 	}
 	return true
 }

@@ -1,13 +1,11 @@
 # Changelog
 
-## Unreleased (0.1.0-dev.2)
+## 1.0.0 — unreleased candidate
 
-- Engineering reference, roles, profiles, skills and task templates.
-- Local Go CLI with embedded content, preview, installation and integrity verification.
-- Generic, Codex and Claude instruction/skill adapters.
-- Initial test suite and CI configuration.
-
-- Native namespaced Codex and Claude role definitions.
-- Verify full canonical inventory against the embedded bundle; reject forged locks and unowned paths.
-- Best-effort rollback for ordinary installation failures.
-- Explicit cross-platform Go toolchain setup.
+- Portable engineering reference, eleven roles, twenty profiles, ten skills and task templates.
+- Offline installer, native adapter generation, context and advisory dependency planning.
+- Canonical lock verification, strict JSON, conflict handling and explicit interrupted-install recovery.
+- Verify exclusive managed and selected adapter discovery inventories; reject extra entries without deleting them.
+- Support upgrades from dev.2, dev.3 and dev.4 with frozen canonical historical content.
+- Cross-platform CI, six-target builds, known vulnerability scanning and main-only provenance.
+- Apache-2.0 approved. Stable publication remains gated on qualification and owner authorization.

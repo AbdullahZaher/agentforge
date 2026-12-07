@@ -57,6 +57,7 @@ func recoverPending(r *os.Root,dry bool,w io.Writer)error{
   if prior,ok:=old[p];!ok||!bytes.Equal(prior,data){return fmt.Errorf("unexpected bytes at %s; manual recovery required",p)}
   changes[p]=true
  }
+ if err=verifyInventory(r,desired);err!=nil{return err}
  for _,p:=range sorted(changes){fmt.Fprintln(w,"RECOVER",p)}
  lockChange:=missing||!bytes.Equal(current,j.After)
  if lockChange{fmt.Fprintln(w,"WRITE",lockPath)}

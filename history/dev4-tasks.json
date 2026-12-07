@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "max_parallel": 3,
+  "tasks": [
+    {
+      "id": "WP-001",
+      "role": "A04",
+      "status": "READY",
+      "risk": "medium",
+      "depends_on": [],
+      "write": [
+        "src/api"
+      ],
+      "acceptance": [
+        "Targeted API regression passes"
+      ]
+    },
+    {
+      "id": "WP-002",
+      "role": "A06",
+      "status": "READY",
+      "risk": "medium",
+      "depends_on": [],
+      "write": [
+        "tests"
+      ],
+      "acceptance": [
+        "Contract tests pass"
+      ]
+    },
+    {
+      "id": "WP-003",
+      "role": "A11",
+      "status": "READY",
+      "risk": "high",
+      "depends_on": [
+        "WP-001",
+        "WP-002"
+      ],
+      "write": [],
+      "acceptance": [
+        "Independent findings recorded"
+      ]
+    }
+  ]
+}
