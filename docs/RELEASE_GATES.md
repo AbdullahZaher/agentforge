@@ -1,0 +1,15 @@
+# Release readiness
+
+Production means a reliable public installer and engineering reference within its explicitly documented scope, not an autonomous runtime or a certified security product.
+
+| Gate | Required evidence |
+| --- | --- |
+| Build | Linux, macOS, Windows CI for exact candidate; supported Go toolchain |
+| Correctness | Install, dry-run, idempotence, conflict, local file preservation, malformed/forged lock, path traversal, symlink, interrupted install and upgrade tests |
+| Security | Independent review of filesystem boundary, lock provenance and supply-chain controls |
+| Compatibility | Native tool smoke tests for claimed adapters; disclose unsupported features |
+| Distribution | Maintainer-approved license, version, source provenance, checksums, installation and rollback procedure |
+| Privacy | No private project data, secrets or telemetry |
+| Release | Independent review and maintainer authorization; never self-certify |
+
+Status must be tied to the exact candidate, with links to actual checks. A green CI is necessary but not sufficient. No production release has been authorized at this point.

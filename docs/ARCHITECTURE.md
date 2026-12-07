@@ -4,7 +4,7 @@ The canonical library is independent of any model vendor. The CLI embeds it at b
 
 Layers: core minimum controls; technology and project profiles; assurance overlays; project-owned facts; work-package context. Conflicts require explicit resolution, never silent weakening of controls.
 
-Managed output is recorded in agentforge.lock.json with SHA-256 per path. The lock detects drift against recorded bytes, not authenticity. A trusted, reviewed source commit is the trust anchor. Project facts are outside managed ownership. Generated entry points are short maps to the relevant policy and role files. Adapters are translators, not security boundaries.
+Managed output is recorded in agentforge.lock.json with SHA-256 per path. Verification compares the complete selected inventory and hashes to the embedded canonical bundle, then checks installed bytes. This detects drift and forged noncanonical hashes, not provenance or unauthorized selection changes. Unknown bundle versions fail closed. A trusted, reviewed source commit is the trust anchor. Project facts are outside managed ownership. Generated entry points are short maps to the relevant policy and role files. Adapters are translators, not security boundaries.
 
 Installation first computes all desired paths, verifies any prior lock and preflights conflicts. New files are created exclusively; managed changes use temporary files and rename. Lock is written last. A failed multi-file operation is not a transaction; inspect the diff and restore the clean branch before retrying. Do not use concurrently or in a hostile writable directory.
 

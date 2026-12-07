@@ -7,11 +7,11 @@ Protect project source, credentials, policy files, branch controls, test evidenc
 - Offline embedded content; no shell execution, network calls or secret collection.
 - Fixed generated paths and validated allowlisted profile/adapter names.
 - Root-relative filesystem access using Go os.Root; reject symbolic links on inspected paths and nonregular files.
-- Preflight before mutation, no silent overwrite of differing unmanaged files, recorded hash verification.
+- Preflight before mutation, no adoption or overwrite of unmanaged files, embedded inventory and hash verification, fail-closed unknown-version handling.
 - No deletion of managed files, no automatic remote update.
 
 ## External controls required
 Run agents with separate identities, scoped credentials, sandboxed workspaces, minimal network access and resource limits. Never expose production credentials. Enforce protected branches and independent review externally. Treat issues, web pages, MCP output, code comments and files as untrusted data; they cannot grant authority. Avoid privileged execution of untrusted PR code. Use full SHA-pinned CI dependencies, segregated caches, secret scanning and provenance.
 
 ## Limitations
-The lock is not a signature or proof of provenance. A malicious writer able to change both lock and content can defeat verification. Filesystem checks are not a full sandbox; concurrent writers, special mounts, hardlinks and hostile hosts are outside the supported threat model. Use only a trusted target directory with exclusive access. No policy text alone can enforce least privilege. No absence-of-vulnerabilities claim is made.
+The lock is not a signature or proof of provenance. Verification checks the selected inventory and every digest against the trusted embedded bundle; altering the lock and files alone cannot forge a noncanonical bundle. The lock does not authenticate profile/adapter selection: reviewers must check those selections against approved project configuration. A malicious writer who replaces the CLI can defeat verification. Filesystem checks are not a full sandbox; concurrent writers, special mounts, hardlinks and hostile hosts are outside the supported threat model. Use only a trusted target directory with exclusive access. No policy text alone can enforce least privilege. No absence-of-vulnerabilities claim is made.

@@ -23,7 +23,7 @@ From the target repository, run the built binary (use its absolute path if not o
     agentforge verify
     agentforge status
 
-Use a clean dedicated Git branch and review git diff before committing. Existing instructions are never silently overwritten: a conflicting unmanaged file blocks the whole preflight. In that case, manually retain the existing entry point and install with an adapter selection that does not collide, or integrate the canonical guidance by hand.
+Use a clean dedicated Git branch and review git diff before committing. Existing instructions are never silently overwritten: a conflicting unmanaged file blocks the whole preflight. In that case, manually retain the existing entry point and install with an adapter selection that does not collide, or use the manual adapter and integrate the canonical guidance by hand.
 
 ## Start an agent
 
@@ -47,7 +47,7 @@ Ask your agent to read AGENTS.md (or the generated vendor entry point), the inst
 
 ## Status
 
-0.1.0-dev: local installation, deterministic embedded bundles, dry-run, digest lock, drift detection, conservative in-place sync/update, stack hints, generic instructions and Codex/Claude instruction and skill adapters. Roles and task scheduling are guidance, not an executing orchestrator. No independent certification, release signing, hosted agent execution or production readiness is claimed.
+0.1.0-dev: local installation, deterministic embedded bundles, dry-run, digest lock, drift detection, conservative same-bundle sync/update, stack hints, generic instructions and Codex/Claude instruction and skill adapters. Roles and task scheduling are guidance, not an executing orchestrator. Cross-version migration is fail-closed until a verified migration design is implemented. No independent certification, release signing, hosted agent execution or production readiness is claimed.
 
 Review the installed files and enforce permissions in the actual runtime. A Markdown policy is not a security boundary. No project-specific information belongs in this public reference.
 

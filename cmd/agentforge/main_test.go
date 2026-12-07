@@ -2,6 +2,7 @@ package main
 
 import (
  "bytes"
+ "encoding/json"
  "os"
  "path/filepath"
  "testing"
@@ -49,4 +50,55 @@ func TestLocalFactsPreserved(t *testing.T){
  dir:=t.TempDir();p:=filepath.Join(dir,"PROJECT.md");if e:=os.WriteFile(p,[]byte("local facts"),0600);e!=nil{t.Fatal(e)}
  if e:=invoke(t,dir,"init");e!=nil{t.Fatal(e)}
  b,_:=os.ReadFile(p);if string(b)!="local facts"{t.Fatal("local facts changed")}
+}
+
+func TestForgedLockRejected(t *testing.T){
+ dir:=t.TempDir();if e:=invoke(t,dir,"init");e!=nil{t.Fatal(e)}
+ p:=filepath.Join(dir,"AGENTS.md")
+ changed:=[]byte("malicious modified instruction")
+ if e:=os.WriteFile(p,changed,0600);e!=nil{t.Fatal(e)}
+ lp:=filepath.Join(dir,lockPath);b,e:=os.ReadFile(lp);if e!=nil{t.Fatal(e)}
+ var l lock;if e=json.Unmarshal(b,&l);e!=nil{t.Fatal(e)}
+ l.Files["AGENTS.md"]=digest(changed)
+ b,e=json.Marshal(l);if e!=nil{t.Fatal(e)}
+ if e=os.WriteFile(lp,b,0600);e!=nil{t.Fatal(e)}
+ if e=invoke(t,dir,"verify");e==nil{t.Fatal("accepted forged digest")}
+}
+func TestIncompleteLockRejected(t *testing.T){
+ dir:=t.TempDir();if e:=invoke(t,dir,"init");e!=nil{t.Fatal(e)}
+ p:=filepath.Join(dir,lockPath);b,e:=os.ReadFile(p);if e!=nil{t.Fatal(e)}
+ var l lock;if e=json.Unmarshal(b,&l);e!=nil{t.Fatal(e)}
+ delete(l.Files,"AGENTS.md")
+ b,e=json.Marshal(l);if e!=nil{t.Fatal(e)}
+ if e=os.WriteFile(p,b,0600);e!=nil{t.Fatal(e)}
+ if e=invoke(t,dir,"verify");e==nil{t.Fatal("accepted incomplete lock")}
+}
+func TestManualPreservesEntrypoint(t *testing.T){
+ dir:=t.TempDir();p:=filepath.Join(dir,"AGENTS.md")
+ if e:=os.WriteFile(p,[]byte("existing rules"),0600);e!=nil{t.Fatal(e)}
+ if e:=invoke(t,dir,"init","--adapters","manual");e!=nil{t.Fatal(e)}
+ if e:=invoke(t,dir,"verify");e!=nil{t.Fatal(e)}
+ b,e:=os.ReadFile(p);if e!=nil||string(b)!="existing rules"{t.Fatal("entry point changed",e)}
+}
+func TestIdenticalUnmanagedNotAdopted(t *testing.T){
+ dir:=t.TempDir()
+ if e:=os.WriteFile(filepath.Join(dir,"AGENTS.md"),[]byte(entry),0600);e!=nil{t.Fatal(e)}
+ if e:=invoke(t,dir,"init");e==nil{t.Fatal("silently adopted unmanaged file")}
+}
+func TestInvalidLockVersion(t *testing.T){
+ dir:=t.TempDir();if e:=invoke(t,dir,"init");e!=nil{t.Fatal(e)}
+ p:=filepath.Join(dir,lockPath);b,e:=os.ReadFile(p);if e!=nil{t.Fatal(e)}
+ var l lock;if e=json.Unmarshal(b,&l);e!=nil{t.Fatal(e)}
+ l.Version="unknown-version"
+ b,e=json.Marshal(l);if e!=nil{t.Fatal(e)}
+ if e=os.WriteFile(p,b,0600);e!=nil{t.Fatal(e)}
+ if e=invoke(t,dir,"update");e==nil{t.Fatal("accepted unknown version")}
+}
+func TestManualExclusive(t *testing.T){
+ if e:=invoke(t,t.TempDir(),"init","--adapters","manual,codex");e==nil{t.Fatal("accepted conflicting adapters")}
+}
+func TestDryRunOnConflict(t *testing.T){
+ dir:=t.TempDir()
+ if e:=os.WriteFile(filepath.Join(dir,"AGENTS.md"),[]byte("local"),0600);e!=nil{t.Fatal(e)}
+ if e:=invoke(t,dir,"init","--dry-run");e==nil{t.Fatal("dry run missed conflict")}
 }
