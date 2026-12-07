@@ -236,6 +236,7 @@ func TestAbortRejectsUnexpectedBytes(t *testing.T) {
 		t.Fatal("lost data", e)
 	}
 }
+
 const oldReviewSkill = ".claude/skills/code-review/SKILL.md"
 const newReviewSkill = ".claude/skills/agentforge-code-review/SKILL.md"
 

@@ -97,3 +97,66 @@ func TestFullHistoricalSkillMigration(t *testing.T) {
 		})
 	}
 }
+
+func TestNamespaceMultiPathInterruption(t *testing.T) {
+	for _, cmd := range []string{"recover", "abort"} {
+		t.Run(cmd, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := installLegacyFixture(dir, "0.1.0-dev.4"); err != nil {
+				t.Fatal(err)
+			}
+			before, err := os.ReadFile(filepath.Join(dir, lockPath))
+			if err != nil {
+				t.Fatal(err)
+			}
+			root, desired, _ := pendingFixture(t, dir, before)
+			prev, err := parseLock(before)
+			if err != nil {
+				t.Fatal(err)
+			}
+			old, err := canonical(prev)
+			if err != nil {
+				t.Fatal(err)
+			}
+			retired, err := retirements(prev, old, desired)
+			if err != nil || len(retired) != 30 {
+				t.Fatalf("unexpected retirement count: %d, %v", len(retired), err)
+			}
+			// Create all new skills and retire some old paths, leaving
+			// a mixed intact state for the recovery/abort contract.
+			for _, p := range sorted(retired) {
+				successor, b, ok := historicalSkillRename(p, retired[p])
+				if !ok {
+					t.Fatal("missing historical mapping")
+				}
+				if err = write(root, successor, b, false); err != nil {
+					t.Fatal(err)
+				}
+			}
+			for _, p := range sorted(retired)[:15] {
+				if err = root.Remove(p); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err = invoke(t, dir, cmd, "--dry-run"); err != nil {
+				t.Fatal(err)
+			}
+			if err = invoke(t, dir, cmd); err != nil {
+				t.Fatal(err)
+			}
+			if err = invoke(t, dir, "verify"); err != nil {
+				t.Fatal(err)
+			}
+			got, err := os.ReadFile(filepath.Join(dir, lockPath))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cmd == "abort" && !bytes.Equal(got, before) {
+				t.Fatal("abort did not restore prior lock")
+			}
+			if cmd == "recover" && bytes.Equal(got, before) {
+				t.Fatal("recovery did not commit target lock")
+			}
+		})
+	}
+}
