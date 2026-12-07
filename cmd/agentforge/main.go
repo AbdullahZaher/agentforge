@@ -422,6 +422,7 @@ func run(args []string, w io.Writer) error {
 	dry := f.Bool("dry-run", false, "preview without writing")
 	role := f.String("role", "", "context role, e.g. A03")
 	tasks := f.String("tasks", "work/tasks.json", "project-relative task registry")
+	pin := f.String("expect-lock-sha256", "", "independently approved SHA-256 of the exact lock bytes")
 	if e := f.Parse(args[1:]); e != nil {
 		if errors.Is(e, flag.ErrHelp) {
 			return nil
@@ -442,6 +443,9 @@ func run(args []string, w io.Writer) error {
 	}
 	if cmd != "plan" && *tasks != "work/tasks.json" {
 		return errors.New("--tasks requires plan")
+	}
+	if *pin != "" && cmd != "verify" && cmd != "context" && cmd != "plan" {
+		return errors.New("--expect-lock-sha256 requires verify, context or plan")
 	}
 	if cmd == "version" {
 		fmt.Fprintln(w, forge.Version)
@@ -489,7 +493,19 @@ func run(args []string, w io.Writer) error {
 	} else if !errors.Is(e, fs.ErrNotExist) {
 		return e
 	}
-	l, e := load(r)
+	var l *lock
+	if *pin == "" {
+		l, e = load(r)
+	} else {
+		var b []byte
+		b, e = read(r, lockPath)
+		if e == nil {
+			if digest(b) != *pin {
+				return errors.New("lock bytes differ from independently approved SHA-256")
+			}
+			l, e = parseLock(b)
+		}
+	}
 	if e != nil {
 		return e
 	}

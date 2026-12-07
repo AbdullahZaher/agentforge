@@ -276,3 +276,36 @@ func TestAtomicExclusiveWrite(t *testing.T) {
 		t.Fatal("staging file left after ordinary failure", e)
 	}
 }
+
+func TestApprovedLockPin(t *testing.T) {
+	dir := t.TempDir()
+	if e := invoke(t, dir, "init", "--adapters", "claude"); e != nil {
+		t.Fatal(e)
+	}
+	original, e := os.ReadFile(filepath.Join(dir, lockPath))
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = invoke(t, dir, "verify", "--expect-lock-sha256", digest(original)); e != nil {
+		t.Fatal(e)
+	}
+	if e = invoke(t, dir, "context", "--role", "A11", "--expect-lock-sha256", digest(original)); e != nil {
+		t.Fatal(e)
+	}
+	// Even an otherwise valid alternate selection must not satisfy an
+	// independently pinned lock. No source or role is modified here.
+	other := t.TempDir()
+	if e = invoke(t, other, "init", "--adapters", "manual"); e != nil {
+		t.Fatal(e)
+	}
+	b, e := os.ReadFile(filepath.Join(other, lockPath))
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = os.WriteFile(filepath.Join(dir, lockPath), b, 0600); e != nil {
+		t.Fatal(e)
+	}
+	if e = invoke(t, dir, "verify", "--expect-lock-sha256", digest(original)); e == nil {
+		t.Fatal("accepted changed approved selection")
+	}
+}
