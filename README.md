@@ -54,3 +54,5 @@ Review the installed files and enforce permissions in the actual runtime. A Mark
 See SECURITY.md and CONTRIBUTING.md.
 
 See [task planning](docs/PLANNING.md). The CLI never launches agents or enforces task write permissions.
+
+Interrupted installation: see [recovery](docs/RECOVERY.md). The CLI supports explicit verified roll-forward for intact old/new file states; corrupt files require manual restoration.

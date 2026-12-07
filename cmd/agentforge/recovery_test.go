@@ -1,0 +1,55 @@
+package main
+import("os";"path/filepath";"encoding/json";"testing";"bytes";forge "github.com/AbdullahZaher/agentforge")
+func pendingFixture(t *testing.T,dir string,prior []byte)(*os.Root,map[string][]byte,[]byte){
+ t.Helper()
+ r,e:=os.OpenRoot(dir);if e!=nil{t.Fatal(e)};t.Cleanup(func(){r.Close()})
+ ps,as:=[]string{"go","high"},[]string{"generic"}
+ if len(prior)>0{l,e:=parseLock(prior);if e!=nil{t.Fatal(e)};ps,as=l.Profiles,l.Adapters}
+ out,e:=render(ps,as);if e!=nil{t.Fatal(e)}
+ l:=lock{Schema:1,Version:forge.Version,Profiles:ps,Adapters:as,Files:map[string]string{}}
+ for p,b:=range out{l.Files[p]=digest(b)}
+ after,e:=json.MarshalIndent(l,"","  ");if e!=nil{t.Fatal(e)}
+ after=append(after,'\n')
+ if e=beginPending(r,prior,after);e!=nil{t.Fatal(e)}
+ return r,out,after
+}
+func TestRecoverPartialInitialInstall(t *testing.T){
+ dir:=t.TempDir();r,out,_:=pendingFixture(t,dir,nil)
+ if e:=write(r,"AGENTS.md",out["AGENTS.md"],false);e!=nil{t.Fatal(e)}
+ if e:=invoke(t,dir,"verify");e==nil{t.Fatal("pending install passed verify")}
+ if e:=invoke(t,dir,"init");e==nil{t.Fatal("pending install allowed new install")}
+ if e:=invoke(t,dir,"recover","--dry-run");e!=nil{t.Fatal(e)}
+ if _,e:=os.Stat(filepath.Join(dir,lockPath));!os.IsNotExist(e){t.Fatal("preview wrote lock")}
+ if e:=invoke(t,dir,"recover");e!=nil{t.Fatal(e)}
+ if e:=invoke(t,dir,"verify");e!=nil{t.Fatal(e)}
+ if _,e:=os.Stat(filepath.Join(dir,pendingPath));!os.IsNotExist(e){t.Fatal("pending not cleared")}
+}
+func TestRecoverPreservesUnexpectedLocalBytes(t *testing.T){
+ dir:=t.TempDir();r,_,_:=pendingFixture(t,dir,nil)
+ if e:=write(r,"AGENTS.md",[]byte("local content"),false);e!=nil{t.Fatal(e)}
+ if e:=invoke(t,dir,"recover");e==nil{t.Fatal("overwrote local content")}
+ b,e:=os.ReadFile(filepath.Join(dir,"AGENTS.md"));if e!=nil||string(b)!="local content"{t.Fatal("lost local file",e)}
+ if _,e=os.Stat(filepath.Join(dir,lockPath));!os.IsNotExist(e){t.Fatal("preflight mutated lock")}
+}
+func TestRecoverHistoricalUpgrade(t *testing.T){
+ dir:=t.TempDir();if e:=installLegacyFixture(dir,"0.1.0-dev.3");e!=nil{t.Fatal(e)}
+ before,e:=os.ReadFile(filepath.Join(dir,lockPath));if e!=nil{t.Fatal(e)}
+ r,out,after:=pendingFixture(t,dir,before)
+ p:=".agentforge/managed/templates/TASKS.json"
+ if e=write(r,p,out[p],false);e!=nil{t.Fatal(e)}
+ if e=invoke(t,dir,"recover");e!=nil{t.Fatal(e)}
+ got,e:=os.ReadFile(filepath.Join(dir,lockPath));if e!=nil||!bytes.Equal(got,after){t.Fatal("lock not recovered",e)}
+ if e=invoke(t,dir,"verify");e!=nil{t.Fatal(e)}
+}
+func TestRecoverAfterLockWrite(t *testing.T){
+ dir:=t.TempDir();r,out,after:=pendingFixture(t,dir,nil)
+ for p,b:=range out{if e:=write(r,p,b,false);e!=nil{t.Fatal(e)}}
+ if e:=write(r,lockPath,after,false);e!=nil{t.Fatal(e)}
+ if e:=invoke(t,dir,"recover");e!=nil{t.Fatal(e)}
+ if e:=invoke(t,dir,"verify");e!=nil{t.Fatal(e)}
+}
+func TestRecoverRejectsCorruptJournal(t *testing.T){
+ dir:=t.TempDir();if e:=os.WriteFile(filepath.Join(dir,pendingPath),[]byte("{"),0600);e!=nil{t.Fatal(e)}
+ if e:=invoke(t,dir,"recover");e==nil{t.Fatal("accepted corrupt journal")}
+ if e:=invoke(t,dir,"init");e==nil{t.Fatal("ignored journal")}
+}

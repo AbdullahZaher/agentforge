@@ -21,3 +21,5 @@ Ordinary write errors trigger best-effort restoration of completed writes; no pr
 Require Go 1.26.11 or a newer supported patched release; GO-2026-4970 affected earlier os.Root versions. Strict JSON input rejects duplicate keys (including case aliases), excessive nesting, invalid UTF-8, unknown fields and trailing data. Task planning is advisory and does not enforce write permissions; symlinks and alternate filesystem names require separate sandbox enforcement.
 
 Historical migration verifies old managed bytes against a frozen canonical snapshot before adding or replacing files. Unknown historical versions and removal migrations are blocked. Candidate artifacts are built with no publication credentials; reproducibility is checked within one CI job, not across independently administered builders.
+
+The pending-operation marker blocks normal commands until explicit recovery. Recovery verifies canonical old/new inventories, never removes project files, and refuses unexpected bytes. It is not a fully durable transaction or authenticated journal; exclusive trusted worktree assumptions still apply.

@@ -9,3 +9,5 @@ Later: capability-aware execution adapters, reusable CI workflows, evidence vali
 Implemented in dev.3: strict JSON, advisory dependency-aware task planning and context path output, and a compatible dev.2 lock migration. Full historical bundle migrations and execution orchestration remain future work.
 
 Implemented in dev.4: frozen historical verifier for dev.2/dev.3 upgrades, a managed task registry example, and six-platform candidate cross-builds with repeat-build checksums. Crash-safe recovery, independent review and real vendor smoke tests remain open.
+
+Release hardening: explicit pending marker and recover command for intact interrupted operations. Power-loss durability and arbitrary partial-byte recovery are not claimed. No new execution features in the initial installer release scope.
