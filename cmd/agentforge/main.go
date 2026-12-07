@@ -114,7 +114,7 @@ func load(r *os.Root)(*lock,error){
 }
 func verify(r *os.Root,l *lock)error{
  if l==nil{return errors.New("not installed")}
- expected,e:=render(l.Profiles,l.Adapters)
+ expected,e:=renderVersion(l.Version,l.Profiles,l.Adapters)
  if e!=nil{return e}
  if len(expected)!=len(l.Files){return errors.New("lock inventory differs from embedded bundle")}
  for p,b:=range expected{if l.Files[p]!=digest(b){return fmt.Errorf("lock digest differs from embedded bundle: %s",p)}}

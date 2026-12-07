@@ -28,3 +28,60 @@ jobs:
       - run: go vet ./...
       - run: go test -race ./...
       - run: go build ./cmd/agentforge
+
+  distribution:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.26.x'
+          check-latest: true
+          cache: false
+      - name: Cross-build and compare reproducible binaries
+        shell: bash
+        env:
+          CGO_ENABLED: '0'
+          GOTOOLCHAIN: local
+          GOTELEMETRY: 'off'
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+            os=${target%/*}
+            arch=${target#*/}
+            name=agentforge-${os}-${arch}
+            if [ "$os" = windows ]; then name="$name.exe"; fi
+            GOOS="$os" GOARCH="$arch" go build -trimpath -buildvcs=false -o "dist/$name" ./cmd/agentforge
+            GOOS="$os" GOARCH="$arch" go build -trimpath -buildvcs=false -o "$RUNNER_TEMP/$name" ./cmd/agentforge
+            cmp "dist/$name" "$RUNNER_TEMP/$name"
+          done
+          (cd dist && sha256sum agentforge-* > SHA256SUMS.txt)
+          ./dist/agentforge-linux-amd64 version
+          go version -m ./dist/agentforge-linux-amd64
+      - name: Smoke test compiled CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="$PWD/dist/agentforge-linux-amd64"
+          target="$(mktemp -d)"
+          trap 'rm -rf "$target"' EXIT
+          "$bin" init --root "$target" --profiles go,high --adapters codex,claude --dry-run
+          test ! -e "$target/agentforge.lock.json"
+          "$bin" init --root "$target" --profiles go,high --adapters codex,claude
+          "$bin" verify --root "$target"
+          "$bin" context --root "$target" --role A03
+          mkdir "$target/work"
+          cp "$target/.agentforge/managed/templates/TASKS.json" "$target/work/tasks.json"
+          "$bin" plan --root "$target"
+          "$bin" sync --root "$target"
+          "$bin" verify --root "$target"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: agentforge-candidate-binaries
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

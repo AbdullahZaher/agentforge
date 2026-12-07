@@ -47,7 +47,7 @@ Ask your agent to read AGENTS.md (or the generated vendor entry point), the inst
 
 ## Status
 
-0.1.0-dev.3: local installation, deterministic embedded bundles, dry-run, digest lock, drift detection, conservative same-bundle sync/update, stack hints, generic instructions and Codex/Claude instruction, skill and native role adapters. Roles and task scheduling are guidance, not an executing orchestrator. Upgrade from dev.2 is supported for the unchanged embedded bundle; other versions fail closed. The context and plan commands provide verified context paths and advisory dependency-aware task batches. No independent certification, release signing, hosted agent execution or production readiness is claimed.
+0.1.0-dev.4: local installation, deterministic embedded bundles, dry-run, digest lock, drift detection, conservative same-bundle sync/update, stack hints, generic instructions and Codex/Claude instruction, skill and native role adapters. Roles and task scheduling are guidance, not an executing orchestrator. Upgrade from dev.2/dev.3 is verified against an embedded historical snapshot; other versions fail closed. CI cross-builds six target binaries and compares repeat builds before uploading candidate artifacts. The context and plan commands provide verified context paths and advisory dependency-aware task batches. No independent certification, release signing, hosted agent execution or production readiness is claimed.
 
 Review the installed files and enforce permissions in the actual runtime. A Markdown policy is not a security boundary. No project-specific information belongs in this public reference.
 

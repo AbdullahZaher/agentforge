@@ -13,3 +13,5 @@ Production means a reliable public installer and engineering reference within it
 | Release | Independent review and maintainer authorization; never self-certify |
 
 Status must be tied to the exact candidate, with links to actual checks. A green CI is necessary but not sufficient. No production release has been authorized at this point.
+
+Candidate distribution gate: Linux/Windows/macOS native test jobs plus six target cross-builds; compare two builds on the same runner, smoke-test the Linux binary and produce SHA256SUMS.txt. Do not equate this with signed releases, independent reproducibility, or native execution on all six architectures. CI must complete on the exact candidate. Current artifact upload is non-release and read-only with respect to repository contents.

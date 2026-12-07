@@ -47,8 +47,9 @@ func TestCompatibleUpgrade(t *testing.T){
 	if err=invoke(t,dir,"update","--dry-run");err!=nil{t.Fatal(err)}
 	after,err:=os.ReadFile(p);if err!=nil||string(after)!=string(b){t.Fatal("preview changed lock",err)}
 	if err=invoke(t,dir,"update");err!=nil{t.Fatal(err)}
-	after,err=os.ReadFile(p);if err!=nil||!strings.Contains(string(after),"0.1.0-dev.3"){t.Fatal("version not upgraded",err)}
+	after,err=os.ReadFile(p);if err!=nil||!strings.Contains(string(after),"0.1.0-dev.4"){t.Fatal("version not upgraded",err)}
 	if err=invoke(t,dir,"verify");err!=nil{t.Fatal(err)}
+ if _,err=os.Stat(filepath.Join(dir,".agentforge/managed/templates/TASKS.json"));err!=nil{t.Fatal("missing new template",err)}
 }
 func TestContextAndPlanCommands(t *testing.T){
 	dir:=t.TempDir();if err:=invoke(t,dir,"init");err!=nil{t.Fatal(err)}
@@ -57,4 +58,35 @@ func TestContextAndPlanCommands(t *testing.T){
 	b,err:=json.Marshal(registry{Schema:1,MaxParallel:2,Tasks:[]task{taskExample("T1","A04","READY",[]string{"src"},nil)}});if err!=nil{t.Fatal(err)}
 	if err=os.WriteFile(filepath.Join(dir,"tasks.json"),b,0600);err!=nil{t.Fatal(err)}
 	if err=invoke(t,dir,"plan","--tasks","tasks.json");err!=nil{t.Fatal(err)}
+}
+
+func installLegacyFixture(dir,version string) error {
+ r,err:=os.OpenRoot(dir);if err!=nil{return err};defer r.Close()
+ ps,as:=[]string{"go","high"},[]string{"claude","codex"}
+ files,err:=renderVersion(version,ps,as);if err!=nil{return err}
+ l:=lock{Schema:1,Version:version,Profiles:ps,Adapters:as,Files:map[string]string{}}
+ for p,b:=range files{l.Files[p]=digest(b);if err=write(r,p,b,false);err!=nil{return err}}
+ lb,err:=json.MarshalIndent(l,"","  ");if err!=nil{return err}
+ return write(r,lockPath,append(lb,'\n'),false)
+}
+func TestHistoricalBundleMatchesUnchangedContent(t *testing.T){
+ for _,version:=range []string{"0.1.0-dev.2","0.1.0-dev.3"}{
+  ps,err:=profiles();if err!=nil{t.Fatal(err)}
+  // Choose all technology profiles but a single assurance tier.
+  ps=slices.DeleteFunc(ps,func(p string)bool{return p=="standard"||p=="critical"})
+  as:=[]string{"claude","codex","generic"}
+  old,err:=renderVersion(version,ps,as);if err!=nil{t.Fatal(err)}
+  current,err:=render(ps,as);if err!=nil{t.Fatal(err)}
+  for p,b:=range old{if string(b)!=string(current[p]){t.Fatalf("unexpected historical drift: %s",p)}}
+  if len(current)!=len(old)+1{t.Fatal("expected exactly one added template")}
+ }
+}
+func TestHistoricalUpgradeConflict(t *testing.T){
+ dir:=t.TempDir();if err:=installLegacyFixture(dir,"0.1.0-dev.3");err!=nil{t.Fatal(err)}
+ p:=filepath.Join(dir,".agentforge/managed/templates/TASKS.json")
+ if err:=os.WriteFile(p,[]byte("local content"),0600);err!=nil{t.Fatal(err)}
+ lockBefore,err:=os.ReadFile(filepath.Join(dir,lockPath));if err!=nil{t.Fatal(err)}
+ if err:=invoke(t,dir,"update");err==nil{t.Fatal("upgrade overwrote unmanaged file")}
+ b,err:=os.ReadFile(p);if err!=nil||string(b)!="local content"{t.Fatal("local content lost",err)}
+ b,err=os.ReadFile(filepath.Join(dir,lockPath));if err!=nil||string(b)!=string(lockBefore){t.Fatal("old lock changed",err)}
 }

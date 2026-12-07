@@ -15,9 +15,7 @@ import (
 	forge "github.com/AbdullahZaher/agentforge"
 )
 
-// dev.2 and dev.3 render identical canonical bytes. Any future content or
-// renderer change MUST remove this alias or verify a frozen historical bundle.
-func supportedVersion(v string) bool { return v==forge.Version || v=="0.1.0-dev.2" }
+func supportedVersion(v string) bool { return v==forge.Version || v=="0.1.0-dev.2" || v=="0.1.0-dev.3" }
 
 var taskID=regexp.MustCompile(`^[A-Z][A-Z0-9_-]{0,63}$`)
 var scopePath=regexp.MustCompile(`^[A-Za-z0-9._/-]+$`)
