@@ -98,3 +98,12 @@ func TestHistoricalUpgradeConflict(t *testing.T){
  b,err:=os.ReadFile(p);if err!=nil||string(b)!="local content"{t.Fatal("local content lost",err)}
  b,err=os.ReadFile(filepath.Join(dir,lockPath));if err!=nil||string(b)!=string(lockBefore){t.Fatal("old lock changed",err)}
 }
+
+func TestProtectedScopePolicy(t *testing.T) {
+	for _,p:=range []string{"AGENTS.override.md","nested/AGENTS.override.md",".mcp.json",".cursor/rules/x",".cursorrules",".windsurfrules",".gitmodules",".gitattributes",".gitlab-ci.yml",".husky/pre-commit","docs/security.md","SECURITY.md","CONTRIBUTING.md","docs/contributing.md"}{
+		if scopeValid(p){t.Fatalf("accepted protected path %s",p)}
+	}
+	for _,p:=range []string{"src/content/security.md","site/pages/contributing.md","docs/architecture.md","src/api"}{
+		if !scopeValid(p){t.Fatalf("rejected ordinary scope %s",p)}
+	}
+}

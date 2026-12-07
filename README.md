@@ -62,3 +62,5 @@ Interrupted installation: see [recovery](docs/RECOVERY.md). The CLI supports exp
 CI includes a known-vulnerability scan and a standard-library-only module check. After an approved merge, the main-only attestation job is designed to establish provenance for the verified build artifacts; see [release procedures](docs/RELEASING.md). No stable distribution is published yet. Apache-2.0 is maintainer-approved; see [licensing decision](docs/LICENSING.md).
 
 Selected native adapter discovery directories and the managed library are exclusive inventories. Unexpected files or directories block verification, installation and recovery; no local files are removed. Use the manual adapter for existing mixed configurations. Verification does not inspect user-global, plugin, other project or vendor-specific override sources. See [adapter limitations](docs/ADAPTERS.md).
+
+Strict native layout: review [discovery restrictions](docs/ADAPTERS.md) and [mixed-install migration](docs/INSTALLATION.md). Start clients at the verified repository root; no runtime resolution or authorization of lock selection is guaranteed by verify.

@@ -18,4 +18,6 @@ Candidate distribution gate: Linux/Windows/macOS native test jobs plus six targe
 
 Recovery gate: exercise interrupted process exit and intact-file roll-forward, reject modified or corrupt state, and document manual restoration from an exclusive clean branch. Do not claim power-loss durability or arbitrary partial-byte recovery. Static adapter syntax checks supplement, not replace, vendor runtime smoke tests. See RELEASING.md for operator checklist.
 
-Supply chain: govulncheck at a pinned version must complete successfully, with database timestamp and toolchain recorded in CI logs. Main-only artifact provenance must be generated and verified against the exact approved source revision and signer workflow. Apache-2.0 license text is proposed in the initial PR; maintainer approval is not inferred from the presence of a file.
+Supply chain: govulncheck at a pinned version must complete successfully, with database timestamp and toolchain recorded in CI logs. Main-only artifact provenance must be generated and verified against the exact approved source revision and signer workflow. Apache-2.0 was approved by the maintainer on 2026-12-07 and is recorded in issue #2.
+
+Scoped verification: approve the selected adapter lock diff; test alternate project discovery inputs and metadata exceptions; real vendor resolution and external permissions require separate checks. A review approval with no substantive evidence does not complete the independent security gate.

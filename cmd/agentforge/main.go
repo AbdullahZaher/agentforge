@@ -148,7 +148,7 @@ func install(r *os.Root,l *lock,ps,as []string,dry bool,w io.Writer)error{
  if l!=nil{if e:=verify(r,l);e!=nil{return e}}
  out,e:=render(ps,as);if e!=nil{return e}
  next:=lock{Schema:1,Version:forge.Version,Profiles:ps,Adapters:as,Files:map[string]string{}}
- if l!=nil{for p:=range l.Files{if _,ok:=out[p];!ok{return fmt.Errorf("managed removal requires manual migration: %s",p)}}}
+ if l!=nil{for _,p:=range sorted(l.Files){if _,ok:=out[p];!ok{return fmt.Errorf("managed removal requires manual migration: %s",p)}}}
  changes:=map[string]bool{}
  for _,p:=range sorted(out){
  b,e:=read(r,p);next.Files[p]=digest(out[p])
@@ -170,7 +170,7 @@ func install(r *os.Root,l *lock,ps,as []string,dry bool,w io.Writer)error{
   if e:=verify(r,&next);e!=nil{return e}
   if e:=r.Remove(pendingPath);e!=nil{return fmt.Errorf("installation verified but pending marker remains: %w",e)}
  }
- fmt.Fprintln(w,"Installed",len(out),"managed files; review the diff.")
+ if len(changes)==0&&!lockChange{fmt.Fprintln(w,"Already synchronized; no changes.")}else{fmt.Fprintln(w,"Installed",len(out),"managed files; review the diff.")}
  return nil
 }
 func run(args []string,w io.Writer)error{
@@ -195,7 +195,7 @@ func run(args []string,w io.Writer)error{
  if _,e:=r.Lstat(pendingPath);e==nil{return errors.New("pending installation: stop other agents and inspect recover --dry-run")}else if !errors.Is(e,fs.ErrNotExist){return e}
  l,e:=load(r);if e!=nil{return e}
  switch cmd {
- case "verify":if e=verify(r,l);e==nil{fmt.Fprintln(w,"Embedded bundle inventory and installed hashes verified (not source provenance).")};return e
+ case "verify":if e=verify(r,l);e==nil{fmt.Fprintln(w,"Verified recorded adapter selection, canonical managed bytes and supported project-local inventory; not runtime resolution, selection authorization or source provenance.")};return e
  case "context":if e=verify(r,l);e!=nil{return e};return printContext(l,*role,w)
  case "plan":if e=verify(r,l);e!=nil{return e};return planFile(r,*tasks,w)
  case "status":if l==nil{fmt.Fprintln(w,"Not installed.");return nil};return json.NewEncoder(w).Encode(l)

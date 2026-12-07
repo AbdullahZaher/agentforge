@@ -14,6 +14,9 @@ import (
 // so the lock's expected entries alone are not a sufficient integrity check.
 // We reject rather than remove or adopt any unexpected entry.
 func verifyInventory(r *os.Root, expected map[string][]byte) error {
+	if err := verifyDiscovery(r, expected); err != nil {
+		return err
+	}
 	roots := []string{".agentforge/managed", ".codex/agents", ".agents/skills", ".claude/agents", ".claude/skills"}
 	for _, root := range roots {
 		allowedDirs := map[string]bool{}
@@ -71,6 +74,9 @@ func verifyInventory(r *os.Root, expected map[string][]byte) error {
 					if err := scan(p); err != nil {
 						return err
 					}
+					continue
+				}
+				if info.Mode().IsRegular() && (entry.Name() == ".DS_Store" || entry.Name() == "Thumbs.db") {
 					continue
 				}
 				if _, ok := expected[p]; !ok || !info.Mode().IsRegular() {

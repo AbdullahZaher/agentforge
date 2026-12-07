@@ -106,3 +106,104 @@ func TestInventoryRejectsExtraSymlink(t *testing.T) {
 		t.Fatal("accepted unexpected symlink")
 	}
 }
+
+func TestAlternateDiscoveryRejected(t *testing.T) {
+	for _, p := range []string{
+		".codex/config.toml",
+		".codex/skills/local/SKILL.md",
+		"nested/.codex/agents/local.toml",
+		"nested/.claude/agents/local.md",
+		"nested/.agents/skills/local/SKILL.md",
+		"nested/.claude/skills/local/SKILL.md",
+		"AGENTS.override.md",
+		"nested/AGENTS.override.md",
+	} {
+		t.Run(p, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := invoke(t, dir, "init", "--adapters", "codex,claude"); err != nil {
+				t.Fatal(err)
+			}
+			putExtra(t, dir, p, "local")
+			for _, cmd := range []string{"verify", "sync", "update"} {
+				if err := invoke(t, dir, cmd); err == nil {
+					t.Fatalf("%s accepted unsupported discovery input", cmd)
+				}
+			}
+			if err := invoke(t, dir, "context", "--role", "A11"); err == nil {
+				t.Fatal("context accepted alternate input")
+			}
+			b, err := os.ReadFile(filepath.Join(dir, p))
+			if err != nil || string(b) != "local" {
+				t.Fatal("local input changed", err)
+			}
+		})
+	}
+}
+func TestAlternateDiscoveryPreflightAndRecovery(t *testing.T) {
+	dir := t.TempDir()
+	putExtra(t, dir, "nested/.claude/agents/local.md", "local")
+	for _, args := range [][]string{{"init","--adapters","claude","--dry-run"},{"init","--adapters","claude"}} {
+		if err := invoke(t, dir, args...); err == nil {
+			t.Fatal("accepted unsupported discovery input")
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, lockPath)); !os.IsNotExist(err) {
+		t.Fatal("preflight wrote lock")
+	}
+	dir = t.TempDir()
+	_, _, _ = pendingFixture(t, dir, nil)
+	putExtra(t, dir, "AGENTS.override.md", "local")
+	for _, args := range [][]string{{"recover","--dry-run"},{"recover"}} {
+		if err := invoke(t, dir, args...); err == nil {
+			t.Fatal("recovery accepted override")
+		}
+	}
+}
+func TestMetadataOnlyExceptions(t *testing.T) {
+	dir := t.TempDir()
+	if err := invoke(t, dir, "init", "--adapters", "codex,claude"); err != nil { t.Fatal(err) }
+	for _, p := range []string{".agentforge/managed/core/.DS_Store",".claude/agents/Thumbs.db",".agents/skills/code-review/.DS_Store"} {
+		putExtra(t, dir, p, "metadata")
+	}
+	for _, cmd := range []string{"verify","sync","update"} {
+		if err := invoke(t, dir, cmd); err != nil { t.Fatal(err) }
+	}
+	putExtra(t, dir, ".claude/agents/editor.md~", "backup")
+	if err := invoke(t, dir, "verify"); err == nil { t.Fatal("accepted editor backup") }
+}
+func TestMetadataDirectoryNotIgnored(t *testing.T) {
+	dir := t.TempDir()
+	if err := invoke(t, dir, "init", "--adapters", "claude"); err != nil { t.Fatal(err) }
+	if err := os.Mkdir(filepath.Join(dir,".claude/agents/.DS_Store"),0755); err != nil { t.Fatal(err) }
+	if err := invoke(t, dir, "verify"); err == nil { t.Fatal("accepted metadata-named directory") }
+}
+func TestMixedHistoricalManualMigrationProcedure(t *testing.T) {
+	dir, backup := t.TempDir(), t.TempDir()
+	if err := installLegacyFixture(dir, "0.1.0-dev.4"); err != nil { t.Fatal(err) }
+	putExtra(t, dir, ".claude/agents/local.md", "project-owned")
+	putExtra(t, dir, ".codex/config.toml", "project-owned config")
+	r, err := os.OpenRoot(dir)
+	if err != nil { t.Fatal(err) }
+	l, err := load(r)
+	if err != nil { r.Close(); t.Fatal(err) }
+	if _, err = canonical(l); err != nil { r.Close(); t.Fatal(err) }
+	for p,h := range l.Files {
+		b,e := read(r,p)
+		if e!=nil || digest(b)!=h { r.Close(); t.Fatalf("old inventory mismatch: %s %v",p,e) }
+	}
+	r.Close()
+	// Simulate the documented, explicit, operator-reviewed backup/move
+	// of only the verified old lock paths, never a directory tree.
+	for _, p := range append(sorted(l.Files), lockPath) {
+		dest:=filepath.Join(backup,p)
+		if err=os.MkdirAll(filepath.Dir(dest),0755);err!=nil{t.Fatal(err)}
+		if err=os.Rename(filepath.Join(dir,p),dest);err!=nil{t.Fatal(err)}
+	}
+	if err=invoke(t,dir,"init","--profiles","go,high","--adapters","manual","--dry-run");err!=nil{t.Fatal(err)}
+	if err=invoke(t,dir,"init","--profiles","go,high","--adapters","manual");err!=nil{t.Fatal(err)}
+	if err=invoke(t,dir,"verify");err!=nil{t.Fatal(err)}
+	for p,want:=range map[string]string{".claude/agents/local.md":"project-owned",".codex/config.toml":"project-owned config"} {
+		b,e:=os.ReadFile(filepath.Join(dir,p));if e!=nil||string(b)!=want{t.Fatal("local data changed",e)}
+	}
+	if _,err=os.Stat(filepath.Join(backup,lockPath));err!=nil{t.Fatal(err)}
+}
