@@ -16,3 +16,5 @@ When AGENTS.md or CLAUDE.md already exists and differs, use --adapters manual (n
 No release tags or signed binaries are assumed in the development preview.
 
 Preserve LF bytes in installed managed files when configuring Git line endings. If checkout transforms bytes, verification fails rather than ignoring drift.
+
+The codex and claude adapters also generate eleven namespaced native role definitions. Review them before loading the project into a vendor client. A native role definition does not create an independent reviewer or a sandbox. See docs/ADAPTERS.md.

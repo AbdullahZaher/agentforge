@@ -70,6 +70,9 @@ func render(ps,as []string) (map[string][]byte,error) {
  rel:=strings.TrimPrefix(p,"library/")
  if strings.HasPrefix(rel,"profiles/") && !slices.Contains(ps,strings.TrimSuffix(path.Base(rel),".md")) {return nil}
  b,e:=forge.Library.ReadFile(p);if e!=nil{return e};out[managed+rel]=b
+ if strings.HasPrefix(rel,"roles/") {
+ for p,content:=range nativeRole(rel,b,as){out[p]=content}
+ }
  if strings.HasPrefix(rel,"skills/") {
  if slices.Contains(as,"codex"){out[".agents/"+rel]=b}
  if slices.Contains(as,"claude"){out[".claude/"+rel]=b}
@@ -98,7 +101,7 @@ func read(r *os.Root,p string)([]byte,error){if e:=check(r,p);e!=nil{return nil,
 func validManaged(p string)bool {
  if !fs.ValidPath(p)||strings.ContainsAny(p,"\\:"){return false}
  if p=="AGENTS.md"||p=="CLAUDE.md"{return true}
- return strings.HasPrefix(p,managed)||strings.HasPrefix(p,".agents/skills/")||strings.HasPrefix(p,".claude/skills/")
+ return strings.HasPrefix(p,managed)||strings.HasPrefix(p,".agents/skills/")||strings.HasPrefix(p,".claude/skills/")||strings.HasPrefix(p,".codex/agents/")||strings.HasPrefix(p,".claude/agents/")
 }
 func load(r *os.Root)(*lock,error){
  b,e:=read(r,lockPath);if errors.Is(e,fs.ErrNotExist){return nil,nil};if e!=nil{return nil,e}

@@ -9,3 +9,5 @@ Managed output is recorded in agentforge.lock.json with SHA-256 per path. Verifi
 Installation first computes all desired paths, verifies any prior lock and preflights conflicts. New files are created exclusively; managed changes use temporary files and rename. Lock is written last. Ordinary write failures trigger best-effort rollback of completed writes in reverse order. This is not a crash-safe transaction; directories can remain and rollback itself can fail. Inspect the diff and restore the clean branch before retrying. Do not use concurrently or in a hostile writable directory.
 
 The CLI intentionally does not execute commands from project configuration, modify CI settings, create agents or access production. Future orchestration must use a capability-aware adapter, dependency graph, one accountable writer per scope, external permission enforcement and auditable evidence.
+
+Native role adapters produce namespaced Codex TOML and Claude Markdown files from the canonical roles. They do not set parent permissions or models except Claude model inheritance and the A11 read-only tool list. Vendor runtime compatibility must be separately qualified.
