@@ -65,7 +65,7 @@ func scopeValid(s string) bool {
 	if s=="."||!fs.ValidPath(s)||!scopePath.MatchString(s){return false}
 	for _,part:=range strings.Split(s,"/"){
 		l:=strings.ToLower(part)
-		if strings.HasSuffix(part,".")||l==".git"||l==".agentforge"||l=="agentforge.lock.json"||l=="agents.md"||l=="claude.md"||l==".codex"||l==".claude"||l==".agents"{return false}
+		if strings.HasSuffix(part,".")||l==".git"||l==".agentforge"||l=="agentforge.lock.json"||l==".agentforge-pending.json"||l=="agents.md"||l=="claude.md"||l==".codex"||l==".claude"||l==".agents"{return false}
 	}
 	return true
 }

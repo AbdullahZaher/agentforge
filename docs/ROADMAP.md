@@ -11,3 +11,5 @@ Implemented in dev.3: strict JSON, advisory dependency-aware task planning and c
 Implemented in dev.4: frozen historical verifier for dev.2/dev.3 upgrades, a managed task registry example, and six-platform candidate cross-builds with repeat-build checksums. Crash-safe recovery, independent review and real vendor smoke tests remain open.
 
 Release hardening: explicit pending marker and recover command for intact interrupted operations. Power-loss durability and arbitrary partial-byte recovery are not claimed. No new execution features in the initial installer release scope.
+
+Initial release scope frozen to the local engineering reference and installer. Broader execution orchestration, additional adapters and infrastructure integrations are post-release work, subject to explicit approval. Release operator checklist is in RELEASING.md.

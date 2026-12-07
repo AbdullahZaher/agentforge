@@ -76,6 +76,27 @@ jobs:
           test ! -e "$target/agentforge.lock.json"
           "$bin" init --root "$target" --profiles go,high --adapters codex,claude
           "$bin" verify --root "$target"
+          python3 - "$target" <<'PY'
+          import pathlib
+          import sys
+          import tomllib
+          root = pathlib.Path(sys.argv[1])
+          codex = list((root / ".codex/agents").glob("*.toml"))
+          claude = list((root / ".claude/agents").glob("*.md"))
+          assert len(codex) == len(claude) == 11
+          names = set()
+          for p in codex:
+              data = tomllib.loads(p.read_text(encoding="utf-8"))
+              assert set(data) == {"name", "description", "developer_instructions"}
+              assert data["name"] == p.stem and data["name"] not in names
+              assert data["description"] and data["developer_instructions"]
+              names.add(data["name"])
+          for p in claude:
+              parts = p.read_text(encoding="utf-8").split("---\n", 2)
+              assert len(parts) == 3 and parts[0] == "" and parts[2].strip()
+              assert f"name: {p.stem}\n" in parts[1] and p.stem in names
+          print("Adapter static format checks passed; vendor runtime NOT RUN")
+          PY
           "$bin" context --root "$target" --role A03
           mkdir "$target/work"
           cp "$target/.agentforge/managed/templates/TASKS.json" "$target/work/tasks.json"

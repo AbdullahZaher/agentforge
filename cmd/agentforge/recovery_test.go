@@ -1,5 +1,5 @@
 package main
-import("os";"path/filepath";"encoding/json";"testing";"bytes";forge "github.com/AbdullahZaher/agentforge")
+import("os";"path/filepath";"encoding/json";"testing";"bytes";"os/exec";forge "github.com/AbdullahZaher/agentforge")
 func pendingFixture(t *testing.T,dir string,prior []byte)(*os.Root,map[string][]byte,[]byte){
  t.Helper()
  r,e:=os.OpenRoot(dir);if e!=nil{t.Fatal(e)};t.Cleanup(func(){r.Close()})
@@ -52,4 +52,31 @@ func TestRecoverRejectsCorruptJournal(t *testing.T){
  dir:=t.TempDir();if e:=os.WriteFile(filepath.Join(dir,pendingPath),[]byte("{"),0600);e!=nil{t.Fatal(e)}
  if e:=invoke(t,dir,"recover");e==nil{t.Fatal("accepted corrupt journal")}
  if e:=invoke(t,dir,"init");e==nil{t.Fatal("ignored journal")}
+}
+
+func TestRecoveryAfterProcessExit(t *testing.T){
+ const key="AGENTFORGE_RECOVERY_TEST_CHILD"
+ if dir:=os.Getenv(key);dir!=""{
+  r,out,_:=pendingFixture(t,dir,nil)
+  if e:=write(r,"AGENTS.md",out["AGENTS.md"],false);e!=nil{t.Fatal(e)}
+  os.Exit(23)
+ }
+ dir:=t.TempDir()
+ cmd:=exec.Command(os.Args[0],"-test.run=^TestRecoveryAfterProcessExit$")
+ cmd.Env=append(os.Environ(),key+"="+dir)
+ output,e:=cmd.CombinedOutput()
+ ee,ok:=e.(*exec.ExitError)
+ if !ok||ee.ExitCode()!=23{t.Fatalf("expected interrupted process exit 23: %v %s",e,output)}
+ if e=invoke(t,dir,"verify");e==nil{t.Fatal("incomplete install accepted")}
+ if e=invoke(t,dir,"recover","--dry-run");e!=nil{t.Fatal(e)}
+ if e=invoke(t,dir,"recover");e!=nil{t.Fatal(e)}
+ if e=invoke(t,dir,"verify");e!=nil{t.Fatal(e)}
+}
+func TestRecoverRejectsSymlinkedJournal(t *testing.T){
+ dir:=t.TempDir()
+ outside:=filepath.Join(t.TempDir(),"outside.json")
+ if e:=os.WriteFile(outside,[]byte("outside data"),0600);e!=nil{t.Fatal(e)}
+ if e:=os.Symlink(outside,filepath.Join(dir,pendingPath));e!=nil{t.Skip(e)}
+ if e:=invoke(t,dir,"recover");e==nil{t.Fatal("accepted journal symlink")}
+ b,e:=os.ReadFile(outside);if e!=nil||string(b)!="outside data"{t.Fatal("outside data modified",e)}
 }

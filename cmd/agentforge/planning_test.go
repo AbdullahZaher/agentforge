@@ -28,6 +28,7 @@ func TestPlanRejectsUnsafe(t *testing.T){
 		{taskExample("T1","A11","READY",[]string{"src"},nil)},
 		{taskExample("T1","A04","READY",[]string{"../outside"},nil)},
 		{taskExample("T1","A04","READY",[]string{".git/config"},nil)},
+		{taskExample("T1","A04","READY",[]string{".agentforge-pending.json"},nil)},
 		{taskExample("T1","A04","IN_PROGRESS",[]string{"src"},nil),taskExample("T2","A06","IN_PROGRESS",[]string{"src/test"},nil)},
 		{taskExample("T1","A04","DONE",nil,[]string{"MISSING"})},
 	}
