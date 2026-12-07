@@ -8,6 +8,7 @@ import (
 	"io"
 	"strings"
 	"unicode/utf8"
+ "unicode"
 )
 
 // Reject duplicate object names (including case aliases), deep nesting,
@@ -26,7 +27,7 @@ func decodeStrict(b []byte, dst any) error {
 			for d.More(){
 				key,err:=d.Token();if err!=nil{return err}
 				s,ok:=key.(string);if !ok{return errors.New("expected object key")}
-				k:=strings.ToLower(s)
+				k:=strings.Map(func(r rune) rune { min:=r;for q:=unicode.SimpleFold(r);q!=r;q=unicode.SimpleFold(q){if q<min{min=q}};return min },s)
 				if seen[k]{return fmt.Errorf("duplicate JSON key %q",s)}
 				seen[k]=true
 				if err=walk(depth+1);err!=nil{return err}

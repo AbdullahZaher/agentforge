@@ -34,23 +34,28 @@ func TestPlanRejectsUnsafe(t *testing.T){
 	for i,c:=range cases{if _,err:=planRegistry(registry{Schema:1,MaxParallel:4,Tasks:c});err==nil{t.Fatalf("accepted case %d",i)}}
 }
 func TestStrictJSON(t *testing.T){
-	for _,b:=range []string{`{"schema":1,"Schema":2}`,`{"schema":1,"schema":2}`,`{"schema":1}{}`,`{"unknown":1}`,`{"tasks":[{"id":"T","ID":"U"}]}`}{
+	for _,b:=range []string{`{"schema":1,"Schema":2}`,`{"schema":1,"ſchema":2}`,`{"schema":1,"schema":2}`,`{"schema":1}{}`,`{"unknown":1}`,`{"tasks":[{"id":"T","ID":"U"}]}`}{
 		var r registry;if err:=decodeStrict([]byte(b),&r);err==nil{t.Fatalf("accepted %s",b)}
 	}
 }
-func TestCompatibleUpgrade(t *testing.T){
-	dir:=t.TempDir();if err:=invoke(t,dir,"init","--profiles","go,high","--adapters","codex,claude");err!=nil{t.Fatal(err)}
-	p:=filepath.Join(dir,lockPath);b,err:=os.ReadFile(p);if err!=nil{t.Fatal(err)}
-	var l lock;if err=json.Unmarshal(b,&l);err!=nil{t.Fatal(err)}
-	l.Version="0.1.0-dev.2";b,err=json.Marshal(l);if err!=nil{t.Fatal(err)}
-	if err=os.WriteFile(p,b,0600);err!=nil{t.Fatal(err)}
-	if err=invoke(t,dir,"update","--dry-run");err!=nil{t.Fatal(err)}
-	after,err:=os.ReadFile(p);if err!=nil||string(after)!=string(b){t.Fatal("preview changed lock",err)}
-	if err=invoke(t,dir,"update");err!=nil{t.Fatal(err)}
-	after,err=os.ReadFile(p);if err!=nil||!strings.Contains(string(after),"0.1.0-dev.4"){t.Fatal("version not upgraded",err)}
-	if err=invoke(t,dir,"verify");err!=nil{t.Fatal(err)}
- if _,err=os.Stat(filepath.Join(dir,".agentforge/managed/templates/TASKS.json"));err!=nil{t.Fatal("missing new template",err)}
+func TestCompatibleUpgrade(t *testing.T) {
+ for _,version:=range []string{"0.1.0-dev.2","0.1.0-dev.3"} {
+  t.Run(version,func(t *testing.T){
+   dir:=t.TempDir()
+   if err:=installLegacyFixture(dir,version);err!=nil{t.Fatal(err)}
+   p:=filepath.Join(dir,lockPath)
+   b,err:=os.ReadFile(p);if err!=nil{t.Fatal(err)}
+   if err=invoke(t,dir,"verify");err!=nil{t.Fatal(err)}
+   if err=invoke(t,dir,"update","--dry-run");err!=nil{t.Fatal(err)}
+   after,err:=os.ReadFile(p);if err!=nil||string(after)!=string(b){t.Fatal("preview changed lock",err)}
+   if err=invoke(t,dir,"update");err!=nil{t.Fatal(err)}
+   after,err=os.ReadFile(p);if err!=nil||!strings.Contains(string(after),"0.1.0-dev.4"){t.Fatal("version not upgraded",err)}
+   if err=invoke(t,dir,"verify");err!=nil{t.Fatal(err)}
+   if _,err=os.Stat(filepath.Join(dir,".agentforge/managed/templates/TASKS.json"));err!=nil{t.Fatal("missing new template",err)}
+  })
+ }
 }
+
 func TestContextAndPlanCommands(t *testing.T){
 	dir:=t.TempDir();if err:=invoke(t,dir,"init");err!=nil{t.Fatal(err)}
 	if err:=invoke(t,dir,"context","--role","A03");err!=nil{t.Fatal(err)}
