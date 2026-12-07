@@ -15,3 +15,5 @@ Run agents with separate identities, scoped credentials, sandboxed workspaces, m
 
 ## Limitations
 The lock is not a signature or proof of provenance. Verification checks the selected inventory and every digest against the trusted embedded bundle; altering the lock and files alone cannot forge a noncanonical bundle. The lock does not authenticate profile/adapter selection: reviewers must check those selections against approved project configuration. A malicious writer who replaces the CLI can defeat verification. Filesystem checks are not a full sandbox; concurrent writers, special mounts, hardlinks and hostile hosts are outside the supported threat model. Use only a trusted target directory with exclusive access. No policy text alone can enforce least privilege. No absence-of-vulnerabilities claim is made.
+
+Ordinary write errors trigger best-effort restoration of completed writes; no process-crash recovery guarantee is provided. Review filesystem changes after any failed installation.

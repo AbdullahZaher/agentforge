@@ -123,7 +123,9 @@ func write(r *os.Root,p string,b []byte,replace bool)error{
  if d:=path.Dir(p);d!="."{if e:=r.MkdirAll(d,0755);e!=nil{return e}}
  if !replace {
  f,e:=r.OpenFile(p,os.O_WRONLY|os.O_CREATE|os.O_EXCL,0644);if e!=nil{return e}
- _,e=f.Write(b);ce:=f.Close();return errors.Join(e,ce)
+ _,e=f.Write(b);ce:=f.Close()
+ if e=errors.Join(e,ce);e!=nil{return errors.Join(e,r.Remove(p))}
+ return nil
  }
  nonce:=make([]byte,16);if _,e:=rand.Read(nonce);e!=nil{return e}
  tmp:=path.Join(path.Dir(p),".agentforge-tmp-"+hex.EncodeToString(nonce))
@@ -151,8 +153,7 @@ func install(r *os.Root,l *lock,ps,as []string,dry bool,w io.Writer)error{
  for _,p:=range sorted(changes){action:="CREATE";if changes[p]{action="UPDATE"};fmt.Fprintln(w,action,p)}
  if lockChange{fmt.Fprintln(w,"WRITE",lockPath)}
  if dry{fmt.Fprintln(w,"Dry run: no files written.");return nil}
- for _,p:=range sorted(changes){if e:=write(r,p,out[p],changes[p]);e!=nil{return fmt.Errorf("partial install possible; inspect working tree: %w",e)}}
- if lockChange{if e:=write(r,lockPath,lb,l!=nil);e!=nil{return fmt.Errorf("partial install possible; inspect working tree: %w",e)}}
+ if e:=applyChanges(r,out,changes,lb,lockChange,l!=nil,write);e!=nil{return e}
  fmt.Fprintln(w,"Installed",len(out),"managed files; review the diff.")
  return nil
 }
