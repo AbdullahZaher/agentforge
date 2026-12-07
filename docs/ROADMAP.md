@@ -8,4 +8,4 @@ Remaining release gates: exact-candidate CI and substantive independent review, 
 
 Post-release only: optional broader adapter configuration support, additional adapters, capability-aware execution, evidence validators and benchmark-based routing. No unsupported future capability is claimed.
 
-The initial candidate includes a narrow historical Claude skill rename and explicit intact-state abort. Both require fresh independent qualification.
+The initial candidate includes a unified skill namespace, a narrowly allowlisted historical namespace migration and explicit intact-state abort. Both require fresh independent qualification.

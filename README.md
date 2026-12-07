@@ -65,4 +65,6 @@ Selected native adapter discovery directories and the managed library are exclus
 
 Strict native layout: review [discovery restrictions](docs/ADAPTERS.md) and [mixed-install migration](docs/INSTALLATION.md). Start clients at the verified repository root; no runtime resolution or authorization of lock selection is guaranteed by verify.
 
-The Claude adapter uses agentforge-code-review to avoid the historical built-in name collision; Codex uses code-review. Recovery supports an explicit abort of intact pending states. See [recovery](docs/RECOVERY.md) for filesystem requirements and limitations.
+All ten skills use the agentforge- namespace in the canonical library, Codex and Claude Code. For example, invoke agentforge-code-review in either client. Recovery supports an explicit abort of intact pending states. See [recovery](docs/RECOVERY.md) for filesystem requirements and limitations.
+
+See the [namespace contract](docs/NAMESPACE.md) for the stable skill IDs, historical migration and collision limitations.

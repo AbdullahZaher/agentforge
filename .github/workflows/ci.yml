@@ -101,7 +101,17 @@ jobs:
               parts = p.read_text(encoding="utf-8").split("---\n", 2)
               assert len(parts) == 3 and parts[0] == "" and parts[2].strip()
               assert f"name: {p.stem}\n" in parts[1] and p.stem in names
-          print("Adapter static format checks passed; vendor runtime NOT RUN")
+          skill_ids = ["agentforge-bug-fixing","agentforge-ci-remediation","agentforge-code-review","agentforge-database-migration","agentforge-handoff","agentforge-performance-analysis","agentforge-release-certification","agentforge-repository-analysis","agentforge-security-audit","agentforge-test-generation"]
+          canonical = root / ".agentforge/managed/skills"
+          for skill_root in (canonical, root / ".agents/skills", root / ".claude/skills"):
+              assert sorted(p.name for p in skill_root.iterdir()) == sorted(skill_ids)
+              for name in skill_ids:
+                  file = skill_root / name / "SKILL.md"
+                  content = file.read_bytes()
+                  assert content == (canonical / name / "SKILL.md").read_bytes()
+                  header = content.decode("utf-8").split("---\n", 2)[1]
+                  assert [line for line in header.splitlines() if line.startswith("name:")] == ["name: " + name]
+          print("Adapter static format and unified namespace checks passed; vendor runtime NOT RUN")
           PY
           "$bin" context --root "$target" --role A03
           mkdir "$target/work"

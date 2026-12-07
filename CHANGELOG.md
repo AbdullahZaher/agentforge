@@ -12,7 +12,7 @@
 
 - Reject unsupported alternate project discovery configuration and nested definitions; allow only two exact regular OS metadata filenames as inventory exceptions.
 - Document mixed historical installation migration to manual integration and stricter planner scope rules.
-- Namespace Claude code-review as agentforge-code-review and support the narrow verified historical rename; real client requalification pending.
+- Use agentforge- for all ten canonical skills and both native adapters; validate directory/frontmatter identity and journal exact historical skill migration. Real client requalification pending.
 
 - Stage synced file bytes outside managed discovery roots before exclusive publication; add explicit intact-state abort and exact-case JSON field validation.
 - Document LF checkout setup and record vulnerability database metadata in verbose scan logs.

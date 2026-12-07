@@ -20,4 +20,4 @@ The 1.0.0 source candidate adds a frozen dev.4 historical template to the existi
 
 For selected native adapters, discovery verification walks real project directories (excluding Git metadata, without following ordinary symlinks) and rejects unsupported alternate discovery inputs. Bounded scan exhaustion fails closed. It does not parse vendor configs or assert actual runtime resolution. See ADAPTERS.md.
 
-A single explicitly allowed historical Claude skill rename is a journaled transition: create the namespaced skill, retire only verified old bytes and empty directory, commit lock last. Explicit abort can restore intact previous state; no arbitrary removal or power-loss durability claimed.
+A single namespace policy drives canonical skill identity, native skill copies and native role naming. The historical skill namespace migration is a journaled transition: create namespaced skills, retire only allowlisted verified old bytes and empty directories, commit lock last. Explicit abort can restore intact previous state; no arbitrary removal or power-loss durability claimed.
