@@ -12,3 +12,17 @@ Initial production scope: offline installer, reusable engineering guidance, supp
 ## Status
 
 No release credentials or external reviewer identity are configured by this PR. Signed release workflow, real vendor runtime smoke results, license decision and maintainer authorization remain prerequisites. The candidate workflow intentionally has read-only repository permissions. Do not publish its artifacts as an official stable release.
+
+## Automated supply-chain gates
+
+CI now includes a source-level Go vulnerability scan using a version-pinned govulncheck tool and a check that the application module has no third-party runtime module dependencies. The vulnerability database is external and current at scan time; a successful scan is not proof of absence of vulnerabilities.
+
+On a push to main only, after native tests, distribution and security jobs succeed, the attest-main job downloads the same workflow's binaries, independently recomputes and compares their checksum file, and requests GitHub/Sigstore build provenance for all seven subjects (six binaries and the checksum file). Pull requests do not receive OIDC or attestation write permissions. No job creates a tag or publishes a GitHub Release.
+
+After an approved merge, verify the resulting main run and each downloaded binary, for example:
+
+    gh attestation verify ./agentforge-linux-amd64 --repo AbdullahZaher/agentforge --signer-workflow AbdullahZaher/agentforge/.github/workflows/ci.yml --source-ref refs/heads/main
+
+Also check the exact reviewed source revision in the attestation and check the independently recomputed SHA-256 against SHA256SUMS.txt. Use a compatible GitHub CLI. Reject wrong repository, workflow, ref or source commit. The workflow produces candidate provenance, not release approval. The main attestation job is not executable on a pull request and remains NOT RUN until an approved main push.
+
+The LICENSE file is a proposal in the unmerged PR; see LICENSING.md. Maintainer approval remains a release gate.

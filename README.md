@@ -56,3 +56,7 @@ See SECURITY.md and CONTRIBUTING.md.
 See [task planning](docs/PLANNING.md). The CLI never launches agents or enforces task write permissions.
 
 Interrupted installation: see [recovery](docs/RECOVERY.md). The CLI supports explicit verified roll-forward for intact old/new file states; corrupt files require manual restoration.
+
+## Supply chain and license
+
+CI includes a known-vulnerability scan and a standard-library-only module check. After an approved merge, the main-only attestation job is designed to establish provenance for the verified build artifacts; see [release procedures](docs/RELEASING.md). No stable distribution is published yet. Apache-2.0 is proposed for the initial release; see [licensing decision](docs/LICENSING.md).

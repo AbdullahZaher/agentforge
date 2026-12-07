@@ -13,3 +13,5 @@ Implemented in dev.4: frozen historical verifier for dev.2/dev.3 upgrades, a man
 Release hardening: explicit pending marker and recover command for intact interrupted operations. Power-loss durability and arbitrary partial-byte recovery are not claimed. No new execution features in the initial installer release scope.
 
 Initial release scope frozen to the local engineering reference and installer. Broader execution orchestration, additional adapters and infrastructure integrations are post-release work, subject to explicit approval. Release operator checklist is in RELEASING.md.
+
+Supply-chain hardening: version-pinned Go vulnerability scanning, no-third-party-runtime-modules check, and main-only artifact attestation after successful qualification. Proposed Apache-2.0 license awaits maintainer approval; no stable release yet.

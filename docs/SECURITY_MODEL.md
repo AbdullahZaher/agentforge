@@ -23,3 +23,5 @@ Require Go 1.26.11 or a newer supported patched release; GO-2026-4970 affected e
 Historical migration verifies old managed bytes against a frozen canonical snapshot before adding or replacing files. Unknown historical versions and removal migrations are blocked. Candidate artifacts are built with no publication credentials; reproducibility is checked within one CI job, not across independently administered builders.
 
 The pending-operation marker blocks normal commands until explicit recovery. Recovery verifies canonical old/new inventories, never removes project files, and refuses unexpected bytes. It is not a fully durable transaction or authenticated journal; exclusive trusted worktree assumptions still apply.
+
+CI includes a pinned Go vulnerability scanner; it detects known vulnerabilities within its supported analysis scope. The runtime CLI remains offline and standard-library-only. Main-only attestation uses narrowly scoped OIDC and artifact permissions after test, distribution and security success; PR jobs are read-only and cannot attest or publish releases. Attestation proves provenance, not correctness or independent review.
