@@ -28,6 +28,12 @@ jobs:
       - run: go version
         env:
           GOTOOLCHAIN: local
+      - name: Require gofmt-clean source
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=$(gofmt -l bundle.go cmd/agentforge/*.go)
+          if [ -n "$files" ]; then printf '%s\n' "$files"; exit 1; fi
       - run: go vet ./...
       - run: go test -race ./...
       - run: go build ./cmd/agentforge

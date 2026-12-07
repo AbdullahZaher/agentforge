@@ -11,9 +11,9 @@ import (
 type fileWriter func(*os.Root, string, []byte, bool) error
 
 type undoEntry struct {
-	path string
+	path    string
 	existed bool
-	before []byte
+	before  []byte
 }
 
 func applyChanges(r *os.Root, out map[string][]byte, changes map[string]bool, lockBytes []byte, lockChange, lockExists bool, writer fileWriter) error {
@@ -35,7 +35,7 @@ func applyChanges(r *os.Root, out map[string][]byte, changes map[string]bool, lo
 	}
 	rollback := func(cause error) error {
 		var rollbackErr error
-		for i := len(undo)-1; i >= 0; i-- {
+		for i := len(undo) - 1; i >= 0; i-- {
 			u := undo[i]
 			var err error
 			if u.existed {
