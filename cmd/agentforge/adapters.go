@@ -12,7 +12,7 @@ import (
 // Codex subagents inherit parent permissions. Claude A11 limits its tool list;
 // external read-only isolation and independent identities are still mandatory.
 func nativeRole(rel string, content []byte, adapters []string) map[string][]byte {
-	name := "agentforge-" + strings.ToLower(strings.TrimSuffix(path.Base(rel), ".md"))
+	name := namespacePrefix + strings.ToLower(strings.TrimSuffix(path.Base(rel), ".md"))
 	lines := strings.Split(string(content), "\n")
 	description := "AgentForge specialist for assigned work packages."
 	for i, line := range lines {

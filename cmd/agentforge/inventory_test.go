@@ -164,7 +164,7 @@ func TestMetadataOnlyExceptions(t *testing.T) {
 	if err := invoke(t, dir, "init", "--adapters", "codex,claude"); err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range []string{".agentforge/managed/core/.DS_Store", ".claude/agents/Thumbs.db", ".agents/skills/code-review/.DS_Store"} {
+	for _, p := range []string{".agentforge/managed/core/.DS_Store", ".claude/agents/Thumbs.db", ".agents/skills/agentforge-code-review/.DS_Store"} {
 		putExtra(t, dir, p, "metadata")
 	}
 	for _, cmd := range []string{"verify", "sync", "update"} {
@@ -225,6 +225,12 @@ func TestMixedHistoricalManualMigrationProcedure(t *testing.T) {
 			t.Fatal(err)
 		}
 		if err = os.Rename(filepath.Join(dir, p), dest); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Old canonical skill directories are now empty after the reviewed move.
+	for _, name := range historicalSkills {
+		if err = os.Remove(filepath.Join(dir, managed, "skills", name)); err != nil {
 			t.Fatal(err)
 		}
 	}

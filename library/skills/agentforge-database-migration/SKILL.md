@@ -1,5 +1,5 @@
 ---
-name: database-migration
+name: agentforge-database-migration
 description: Review schema and data migrations when assigned an appropriate work package.
 ---
 

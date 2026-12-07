@@ -1,5 +1,5 @@
 ---
-name: code-review
+name: agentforge-code-review
 description: Review a bounded code change when assigned an appropriate work package.
 ---
 

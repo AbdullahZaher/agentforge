@@ -236,6 +236,9 @@ func TestAbortRejectsUnexpectedBytes(t *testing.T) {
 		t.Fatal("lost data", e)
 	}
 }
+const oldReviewSkill = ".claude/skills/code-review/SKILL.md"
+const newReviewSkill = ".claude/skills/agentforge-code-review/SKILL.md"
+
 func TestRecoverAndAbortHistoricalRename(t *testing.T) {
 	for _, cmd := range []string{"recover", "abort"} {
 		t.Run(cmd, func(t *testing.T) {

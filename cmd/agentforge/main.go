@@ -125,6 +125,11 @@ func render(ps, as []string) (map[string][]byte, error) {
 		if e != nil {
 			return e
 		}
+		if strings.HasPrefix(rel, "skills/") {
+			if err := validateSkill(rel, b); err != nil {
+				return err
+			}
+		}
 		out[managed+rel] = b
 		if strings.HasPrefix(rel, "roles/") {
 			for p, content := range nativeRole(rel, b, as) {
@@ -136,11 +141,7 @@ func render(ps, as []string) (map[string][]byte, error) {
 				out[".agents/"+rel] = b
 			}
 			if slices.Contains(as, "claude") {
-				if rel == "skills/code-review/SKILL.md" {
-					out[newReviewSkill] = namespacedReview(b)
-				} else {
-					out[".claude/"+rel] = b
-				}
+				out[".claude/"+rel] = b
 			}
 		}
 		return nil

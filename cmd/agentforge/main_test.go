@@ -38,7 +38,7 @@ func TestInstallVerifyIdempotent(t *testing.T) {
 	if e = invoke(t, dir, "verify"); e != nil {
 		t.Fatal(e)
 	}
-	for _, p := range []string{"AGENTS.md", "CLAUDE.md", ".agents/skills/code-review/SKILL.md", ".claude/skills/agentforge-code-review/SKILL.md", ".agentforge/managed/profiles/go.md"} {
+	for _, p := range []string{"AGENTS.md", "CLAUDE.md", ".agents/skills/agentforge-code-review/SKILL.md", ".claude/skills/agentforge-code-review/SKILL.md", ".agentforge/managed/profiles/go.md"} {
 		if _, e = os.Stat(filepath.Join(dir, p)); e != nil {
 			t.Fatal(e)
 		}

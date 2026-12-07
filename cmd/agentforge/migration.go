@@ -10,14 +10,7 @@ import (
 	"path"
 )
 
-const oldReviewSkill = ".claude/skills/code-review/SKILL.md"
-const newReviewSkill = ".claude/skills/agentforge-code-review/SKILL.md"
-
-func namespacedReview(b []byte) []byte {
-	return bytes.Replace(b, []byte("name: code-review\n"), []byte("name: agentforge-code-review\n"), 1)
-}
-
-// Only this explicitly supported historical rename may retire a file.
+// Only explicitly allowlisted historical skill renames may retire files.
 // All other managed removals remain prohibited.
 func retirements(prev *lock, old, desired map[string][]byte) (map[string][]byte, error) {
 	out := map[string][]byte{}
@@ -25,7 +18,8 @@ func retirements(prev *lock, old, desired map[string][]byte) (map[string][]byte,
 		if _, ok := desired[p]; ok {
 			continue
 		}
-		if prev == nil || prev.Version == forge.Version || p != oldReviewSkill || !bytes.Equal(desired[newReviewSkill], namespacedReview(old[p])) {
+		successor, content, ok := historicalSkillRename(p, old[p])
+		if prev == nil || prev.Version == forge.Version || !ok || !bytes.Equal(desired[successor], content) {
 			return nil, fmt.Errorf("managed removal requires manual migration: %s", p)
 		}
 		out[p] = old[p]
@@ -98,7 +92,7 @@ func applyTransition(r *os.Root, desired map[string][]byte, changes map[string]b
 		return applyChanges(r, desired, changes, lb, lockChange, lockExists, write)
 	}
 	// A pending marker already exists. Complete new bytes, retire only
-	// the known canonical legacy skill, then publish the new lock.
+	// the known canonical legacy skills, then publish the new lock.
 	// Any interruption is an intact-state roll-forward or explicit abort.
 	if err := applyChanges(r, desired, changes, nil, false, false, write); err != nil {
 		return err

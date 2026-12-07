@@ -1,5 +1,5 @@
 ---
-name: handoff
+name: agentforge-handoff
 description: Persist work state for a new session when assigned an appropriate work package.
 ---
 

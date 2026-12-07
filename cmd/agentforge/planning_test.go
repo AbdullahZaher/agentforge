@@ -160,8 +160,8 @@ func TestHistoricalBundleMatchesUnchangedContent(t *testing.T) {
 			t.Fatal(err)
 		}
 		for p, b := range old {
-			if p == oldReviewSkill {
-				if string(namespacedReview(b)) != string(current[newReviewSkill]) {
+			if successor, content, ok := historicalSkillRename(p, b); ok {
+				if string(content) != string(current[successor]) {
 					t.Fatal("unexpected skill rename")
 				}
 				continue

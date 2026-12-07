@@ -1,5 +1,5 @@
 ---
-name: performance-analysis
+name: agentforge-performance-analysis
 description: Measure candidate performance against a baseline when assigned an appropriate work package.
 ---
 

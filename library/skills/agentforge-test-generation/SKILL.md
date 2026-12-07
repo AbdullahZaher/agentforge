@@ -1,5 +1,5 @@
 ---
-name: test-generation
+name: agentforge-test-generation
 description: Build targeted regression tests when assigned an appropriate work package.
 ---
 
