@@ -1,0 +1,165 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+env:
+  GOTOOLCHAIN: local
+  GOTELEMETRY: 'off'
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.26.x'
+          check-latest: true
+          cache: false
+      - run: go version
+        env:
+          GOTOOLCHAIN: local
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: go build ./cmd/agentforge
+
+  distribution:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.26.x'
+          check-latest: true
+          cache: false
+      - name: Cross-build and compare reproducible binaries
+        shell: bash
+        env:
+          CGO_ENABLED: '0'
+          GOTOOLCHAIN: local
+          GOTELEMETRY: 'off'
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+            os=${target%/*}
+            arch=${target#*/}
+            name=agentforge-${os}-${arch}
+            if [ "$os" = windows ]; then name="$name.exe"; fi
+            GOOS="$os" GOARCH="$arch" go build -trimpath -buildvcs=false -o "dist/$name" ./cmd/agentforge
+            GOOS="$os" GOARCH="$arch" go build -trimpath -buildvcs=false -o "$RUNNER_TEMP/$name" ./cmd/agentforge
+            cmp "dist/$name" "$RUNNER_TEMP/$name"
+          done
+          (cd dist && sha256sum agentforge-* > SHA256SUMS.txt)
+          ./dist/agentforge-linux-amd64 version
+          go version -m ./dist/agentforge-linux-amd64
+      - name: Smoke test compiled CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="$PWD/dist/agentforge-linux-amd64"
+          target="$(mktemp -d)"
+          trap 'rm -rf "$target"' EXIT
+          "$bin" init --root "$target" --profiles go,high --adapters codex,claude --dry-run
+          test ! -e "$target/agentforge.lock.json"
+          "$bin" init --root "$target" --profiles go,high --adapters codex,claude
+          "$bin" verify --root "$target"
+          python3 - "$target" <<'PY'
+          import pathlib
+          import sys
+          import tomllib
+          root = pathlib.Path(sys.argv[1])
+          codex = list((root / ".codex/agents").glob("*.toml"))
+          claude = list((root / ".claude/agents").glob("*.md"))
+          assert len(codex) == len(claude) == 11
+          names = set()
+          for p in codex:
+              data = tomllib.loads(p.read_text(encoding="utf-8"))
+              assert set(data) == {"name", "description", "developer_instructions"}
+              assert data["name"] == p.stem and data["name"] not in names
+              assert data["description"] and data["developer_instructions"]
+              names.add(data["name"])
+          for p in claude:
+              parts = p.read_text(encoding="utf-8").split("---\n", 2)
+              assert len(parts) == 3 and parts[0] == "" and parts[2].strip()
+              assert f"name: {p.stem}\n" in parts[1] and p.stem in names
+          print("Adapter static format checks passed; vendor runtime NOT RUN")
+          PY
+          "$bin" context --root "$target" --role A03
+          mkdir "$target/work"
+          cp "$target/.agentforge/managed/templates/TASKS.json" "$target/work/tasks.json"
+          "$bin" plan --root "$target"
+          "$bin" sync --root "$target"
+          "$bin" verify --root "$target"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: agentforge-candidate-binaries
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.26.x'
+          check-latest: true
+          cache: false
+      - name: Scan reachable known vulnerabilities
+        shell: bash
+        run: |
+          set -euo pipefail
+          GOBIN="$RUNNER_TEMP" go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+          "$RUNNER_TEMP/govulncheck" ./...
+      - name: Verify canonical bundle uses no third-party runtime modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(go list -m all)" = "$(go list -m)"
+  attest-main:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, distribution, security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: agentforge-candidate-binaries
+          path: dist/
+      - name: Verify the exact artifact inventory and checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          printf '%s\n' SHA256SUMS.txt agentforge-darwin-amd64 agentforge-darwin-arm64 agentforge-linux-amd64 agentforge-linux-arm64 agentforge-windows-amd64.exe agentforge-windows-arm64.exe | sort > "$RUNNER_TEMP/expected-artifacts"
+          find . -mindepth 1 -maxdepth 1 -type f -printf '%f\n' | sort > "$RUNNER_TEMP/actual-artifacts"
+          diff "$RUNNER_TEMP/expected-artifacts" "$RUNNER_TEMP/actual-artifacts"
+          sha256sum agentforge-* > "$RUNNER_TEMP/recomputed-checksums"
+          cmp SHA256SUMS.txt "$RUNNER_TEMP/recomputed-checksums"
+      - name: Attest verified main-branch build subjects
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: 'dist/*'

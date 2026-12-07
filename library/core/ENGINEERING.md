@@ -1,0 +1,3 @@
+# Engineering baseline
+
+Read project goals, non-goals, architecture, invariants and task acceptance criteria. If missing, record unknowns instead of inventing facts. Inspect exact Git state. Prefer small changes, existing conventions and deterministic tests. Avoid unrelated refactoring and dependency expansion. One writer per scope; freeze contracts before parallel changes. Run focused tests early and mandatory checks before integration. Persist handoffs. Report changed files, revision, commands, actual exit codes and blockers. Stop when acceptance criteria pass; escalate repeated failures. Do not claim unexecuted work.

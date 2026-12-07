@@ -1,0 +1,19 @@
+{
+  "task_id": "EXAMPLE-001",
+  "base_sha": null,
+  "candidate_sha": null,
+  "environment": {},
+  "checks": [
+    {
+      "name": "example",
+      "command": null,
+      "status": "NOT_RUN",
+      "exit_code": null,
+      "artifact": null
+    }
+  ],
+  "findings": [],
+  "limitations": [
+    "Synthetic example, not execution evidence"
+  ]
+}

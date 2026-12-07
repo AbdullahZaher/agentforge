@@ -1,0 +1,21 @@
+# Release readiness
+
+Production means a reliable public installer and engineering reference within its explicitly documented scope, not an autonomous runtime or a certified security product.
+
+| Gate | Required evidence |
+| --- | --- |
+| Build | Linux, macOS, Windows CI for exact candidate; supported Go toolchain |
+| Correctness | Install, dry-run, idempotence, conflict, local file preservation, malformed/forged lock, path traversal, symlink, interrupted install and upgrade tests |
+| Security | Independent review of filesystem boundary, lock provenance and supply-chain controls |
+| Compatibility | Native tool smoke tests for claimed adapters; disclose unsupported features |
+| Distribution | Maintainer-approved license, version, source provenance, checksums, installation and rollback procedure |
+| Privacy | No private project data, secrets or telemetry |
+| Release | Independent review and maintainer authorization; never self-certify |
+
+Status must be tied to the exact candidate, with links to actual checks. A green CI is necessary but not sufficient. No production release has been authorized at this point.
+
+Candidate distribution gate: Linux/Windows/macOS native test jobs plus six target cross-builds; compare two builds on the same runner, smoke-test the Linux binary and produce SHA256SUMS.txt. Do not equate this with signed releases, independent reproducibility, or native execution on all six architectures. CI must complete on the exact candidate. Current artifact upload is non-release and read-only with respect to repository contents.
+
+Recovery gate: exercise interrupted process exit and intact-file roll-forward, reject modified or corrupt state, and document manual restoration from an exclusive clean branch. Do not claim power-loss durability or arbitrary partial-byte recovery. Static adapter syntax checks supplement, not replace, vendor runtime smoke tests. See RELEASING.md for operator checklist.
+
+Supply chain: govulncheck at a pinned version must complete successfully, with database timestamp and toolchain recorded in CI logs. Main-only artifact provenance must be generated and verified against the exact approved source revision and signer workflow. Apache-2.0 license text is proposed in the initial PR; maintainer approval is not inferred from the presence of a file.

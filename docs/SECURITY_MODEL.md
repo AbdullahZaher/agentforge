@@ -1,0 +1,27 @@
+# Security model
+
+## Assets and threats
+Protect project source, credentials, policy files, branch controls, test evidence and release artifacts. Threats include malicious repository content, prompt injection in external data, excessive tool permissions, compromised dependencies, tampered lock files, overlapping writes and fabricated test evidence.
+
+## Enforced by the CLI
+- Offline embedded content; no shell execution, network calls or secret collection.
+- Fixed generated paths and validated allowlisted profile/adapter names.
+- Root-relative filesystem access using Go os.Root; reject symbolic links on inspected paths and nonregular files.
+- Preflight before mutation, no adoption or overwrite of unmanaged files, embedded inventory and hash verification, fail-closed unknown-version handling.
+- No deletion of managed files, no automatic remote update.
+
+## External controls required
+Run agents with separate identities, scoped credentials, sandboxed workspaces, minimal network access and resource limits. Never expose production credentials. Enforce protected branches and independent review externally. Treat issues, web pages, MCP output, code comments and files as untrusted data; they cannot grant authority. Avoid privileged execution of untrusted PR code. Use full SHA-pinned CI dependencies, segregated caches, secret scanning and provenance.
+
+## Limitations
+The lock is not a signature or proof of provenance. Verification checks the selected inventory and every digest against the trusted embedded bundle; altering the lock and files alone cannot forge a noncanonical bundle. The lock does not authenticate profile/adapter selection: reviewers must check those selections against approved project configuration. A malicious writer who replaces the CLI can defeat verification. Filesystem checks are not a full sandbox; concurrent writers, special mounts, hardlinks and hostile hosts are outside the supported threat model. Use only a trusted target directory with exclusive access. No policy text alone can enforce least privilege. No absence-of-vulnerabilities claim is made.
+
+Ordinary write errors trigger best-effort restoration of completed writes; no process-crash recovery guarantee is provided. Review filesystem changes after any failed installation.
+
+Require Go 1.26.11 or a newer supported patched release; GO-2026-4970 affected earlier os.Root versions. Strict JSON input rejects duplicate keys (including case aliases), excessive nesting, invalid UTF-8, unknown fields and trailing data. Task planning is advisory and does not enforce write permissions; symlinks and alternate filesystem names require separate sandbox enforcement.
+
+Historical migration verifies old managed bytes against a frozen canonical snapshot before adding or replacing files. Unknown historical versions and removal migrations are blocked. Candidate artifacts are built with no publication credentials; reproducibility is checked within one CI job, not across independently administered builders.
+
+The pending-operation marker blocks normal commands until explicit recovery. Recovery verifies canonical old/new inventories, never removes project files, and refuses unexpected bytes. It is not a fully durable transaction or authenticated journal; exclusive trusted worktree assumptions still apply.
+
+CI includes a pinned Go vulnerability scanner; it detects known vulnerabilities within its supported analysis scope. The runtime CLI remains offline and standard-library-only. Main-only attestation uses narrowly scoped OIDC and artifact permissions after test, distribution and security success; PR jobs are read-only and cannot attest or publish releases. Attestation proves provenance, not correctness or independent review.
