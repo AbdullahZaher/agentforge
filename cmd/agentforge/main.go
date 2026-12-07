@@ -1,0 +1,166 @@
+package main
+
+import (
+ "bytes"
+ "crypto/rand"
+ "crypto/sha256"
+ "encoding/hex"
+ "encoding/json"
+ "errors"
+ "flag"
+ "fmt"
+ "io"
+ "io/fs"
+ "os"
+ "path"
+ "path/filepath"
+ "slices"
+ "sort"
+ "strings"
+
+ forge "github.com/AbdullahZaher/agentforge"
+)
+
+const lockPath = "agentforge.lock.json"
+const managed = ".agentforge/managed/"
+const entry = "# AgentForge instructions\n\nRead .agentforge/managed/core/ENGINEERING.md, SECURITY.md, ORCHESTRATION.md, QUALITY.md and CONTEXT.md (all in that core directory). Load only the assigned role, relevant profiles and task. Read existing project-owned architecture, requirements, security policies and commands; never invent missing facts. Use templates under .agentforge/managed/templates. Do not weaken existing policies. No production access or self-certification.\n"
+type lock struct {
+ Schema int `json:"schema"`
+ Version string `json:"version"`
+ Profiles []string `json:"profiles"`
+ Adapters []string `json:"adapters"`
+ Files map[string]string `json:"files"`
+}
+
+func main() {
+ if err := run(os.Args[1:], os.Stdout); err != nil { fmt.Fprintln(os.Stderr, "agentforge:", err); os.Exit(1) }
+}
+func digest(b []byte) string { v:=sha256.Sum256(b); return hex.EncodeToString(v[:]) }
+func sorted[V any](m map[string]V) []string { k:=make([]string,0,len(m)); for p:=range m { k=append(k,p) }; sort.Strings(k); return k }
+func profiles() ([]string,error) {
+ es,e:=fs.ReadDir(forge.Library,"library/profiles"); if e!=nil{return nil,e}
+ var out []string; for _,v:=range es {if !v.IsDir() && strings.HasSuffix(v.Name(),".md"){out=append(out,strings.TrimSuffix(v.Name(),".md"))}}
+ return out,nil
+}
+func selectNames(raw string, allowed []string) ([]string,error) {
+ if raw=="" {return []string{},nil}
+ var out []string
+ for _,v:=range strings.Split(raw,",") { if !slices.Contains(allowed,v) || slices.Contains(out,v) {return nil,fmt.Errorf("unknown or duplicate selection %q",v)}; out=append(out,v) }
+ sort.Strings(out); return out,nil
+}
+func render(ps,as []string) (map[string][]byte,error) {
+ out:=map[string][]byte{}
+ e:=fs.WalkDir(forge.Library,"library",func(p string,d fs.DirEntry,e error)error{
+ if e!=nil{return e}; if d.IsDir(){return nil}
+ rel:=strings.TrimPrefix(p,"library/")
+ if strings.HasPrefix(rel,"profiles/") && !slices.Contains(ps,strings.TrimSuffix(path.Base(rel),".md")) {return nil}
+ b,e:=forge.Library.ReadFile(p);if e!=nil{return e};out[managed+rel]=b
+ if strings.HasPrefix(rel,"skills/") {
+ if slices.Contains(as,"codex"){out[".agents/"+rel]=b}
+ if slices.Contains(as,"claude"){out[".claude/"+rel]=b}
+ }
+ return nil
+ });if e!=nil{return nil,e}
+ if slices.Contains(as,"generic")||slices.Contains(as,"codex"){out["AGENTS.md"]=[]byte(entry)}
+ if slices.Contains(as,"claude"){out["CLAUDE.md"]=[]byte(entry)}
+ return out,nil
+}
+// check rejects symlinks and non-directory ancestors. Root-relative operations
+// additionally constrain traversal. Concurrent hostile writers are unsupported.
+func check(r *os.Root,p string) error {
+ if !fs.ValidPath(p)||p=="."||strings.ContainsAny(p,"\\:"){return fmt.Errorf("invalid path %q",p)}
+ parts:=strings.Split(p,"/")
+ for i:=range parts {
+ q:=strings.Join(parts[:i+1],"/"); st,e:=r.Lstat(q)
+ if errors.Is(e,fs.ErrNotExist){return nil};if e!=nil{return e}
+ if st.Mode()&os.ModeSymlink!=0{return fmt.Errorf("symlink: %s",q)}
+ if i<len(parts)-1&&!st.IsDir(){return fmt.Errorf("not a directory: %s",q)}
+ if i==len(parts)-1&&!st.Mode().IsRegular(){return fmt.Errorf("not a regular file: %s",q)}
+ }
+ return nil
+}
+func read(r *os.Root,p string)([]byte,error){if e:=check(r,p);e!=nil{return nil,e}; f,e:=r.Open(p);if e!=nil{return nil,e};defer f.Close();b,e:=io.ReadAll(io.LimitReader(f,4<<20+1));if e==nil&&len(b)>4<<20{return nil,fmt.Errorf("file too large: %s",p)};return b,e}
+func validManaged(p string)bool {
+ if !fs.ValidPath(p)||strings.ContainsAny(p,"\\:"){return false}
+ if p=="AGENTS.md"||p=="CLAUDE.md"{return true}
+ return strings.HasPrefix(p,managed)||strings.HasPrefix(p,".agents/skills/")||strings.HasPrefix(p,".claude/skills/")
+}
+func load(r *os.Root)(*lock,error){
+ b,e:=read(r,lockPath);if errors.Is(e,fs.ErrNotExist){return nil,nil};if e!=nil{return nil,e}
+ var l lock;d:=json.NewDecoder(bytes.NewReader(b));d.DisallowUnknownFields();if e=d.Decode(&l);e!=nil{return nil,e}
+ if e=d.Decode(new(any));e!=io.EOF{return nil,errors.New("trailing lock data")}
+ if l.Schema!=1||l.Version==""||len(l.Files)==0{return nil,errors.New("invalid lock")}
+ for p,h:=range l.Files {raw,e:=hex.DecodeString(h);if !validManaged(p)||e!=nil||len(raw)!=32{return nil,fmt.Errorf("invalid lock entry %q",p)}}
+ return &l,nil
+}
+func verify(r *os.Root,l *lock)error{
+ if l==nil{return errors.New("not installed")}
+ for _,p:=range sorted(l.Files){b,e:=read(r,p);if e!=nil{return fmt.Errorf("%s: %w",p,e)};if digest(b)!=l.Files[p]{return fmt.Errorf("managed drift: %s",p)}}
+ return nil
+}
+func write(r *os.Root,p string,b []byte,replace bool)error{
+ if e:=check(r,p);e!=nil{return e}
+ if d:=path.Dir(p);d!="."{if e:=r.MkdirAll(d,0755);e!=nil{return e}}
+ if !replace {
+ f,e:=r.OpenFile(p,os.O_WRONLY|os.O_CREATE|os.O_EXCL,0644);if e!=nil{return e}
+ _,e=f.Write(b);ce:=f.Close();return errors.Join(e,ce)
+ }
+ nonce:=make([]byte,16);if _,e:=rand.Read(nonce);e!=nil{return e}
+ tmp:=path.Join(path.Dir(p),".agentforge-tmp-"+hex.EncodeToString(nonce))
+ f,e:=r.OpenFile(tmp,os.O_WRONLY|os.O_CREATE|os.O_EXCL,0644);if e!=nil{return e}
+ defer r.Remove(tmp)
+ _,e=f.Write(b);ce:=f.Close();if e=errors.Join(e,ce);e!=nil{return e}
+ return r.Rename(tmp,p)
+}
+func install(r *os.Root,l *lock,ps,as []string,dry bool,w io.Writer)error{
+ if l!=nil{if e:=verify(r,l);e!=nil{return e}}
+ out,e:=render(ps,as);if e!=nil{return e}
+ next:=lock{Schema:1,Version:forge.Version,Profiles:ps,Adapters:as,Files:map[string]string{}}
+ if l!=nil{for p:=range l.Files{if _,ok:=out[p];!ok{return fmt.Errorf("managed removal requires manual migration: %s",p)}}}
+ changes:=map[string]bool{}
+ for _,p:=range sorted(out){
+ b,e:=read(r,p);next.Files[p]=digest(out[p])
+ if errors.Is(e,fs.ErrNotExist){changes[p]=false;continue};if e!=nil{return e}
+ if bytes.Equal(b,out[p]){continue}
+ if l==nil||l.Files[p]==""{return fmt.Errorf("unmanaged conflict: %s",p)}
+ changes[p]=true
+ }
+ lb,e:=json.MarshalIndent(next,"","  ");if e!=nil{return e};lb=append(lb,'\n')
+ old,e:=read(r,lockPath);if e!=nil&&!errors.Is(e,fs.ErrNotExist){return e}
+ lockChange:=!bytes.Equal(old,lb)
+ for _,p:=range sorted(changes){action:="CREATE";if changes[p]{action="UPDATE"};fmt.Fprintln(w,action,p)}
+ if lockChange{fmt.Fprintln(w,"WRITE",lockPath)}
+ if dry{fmt.Fprintln(w,"Dry run: no files written.");return nil}
+ for _,p:=range sorted(changes){if e:=write(r,p,out[p],changes[p]);e!=nil{return fmt.Errorf("partial install possible; inspect working tree: %w",e)}}
+ if lockChange{if e:=write(r,lockPath,lb,l!=nil);e!=nil{return fmt.Errorf("partial install possible; inspect working tree: %w",e)}}
+ fmt.Fprintln(w,"Installed",len(out),"managed files; review the diff.")
+ return nil
+}
+func run(args []string,w io.Writer)error{
+ if len(args)==0||args[0]=="help"||args[0]=="--help" {fmt.Fprintln(w,"agentforge <init|update|sync|verify|status|detect|profiles|version> [--root DIR] [--profiles LIST] [--adapters LIST] [--dry-run]");return nil}
+ cmd:=args[0];f:=flag.NewFlagSet(cmd,flag.ContinueOnError);f.SetOutput(w)
+ root:=f.String("root",".","target directory");ps:=f.String("profiles","","comma-separated profile names");as:=f.String("adapters","","generic,codex,claude");dry:=f.Bool("dry-run",false,"preview without writing")
+ if e:=f.Parse(args[1:]);e!=nil{return e};if f.NArg()!=0{return errors.New("unexpected arguments")}
+ if cmd=="version"{fmt.Fprintln(w,forge.Version);return nil}
+ allowed,e:=profiles();if e!=nil{return e};if cmd=="profiles"{fmt.Fprintln(w,strings.Join(allowed,"\n"));return nil}
+ abs,e:=filepath.Abs(*root);if e!=nil{return e};r,e:=os.OpenRoot(abs);if e!=nil{return e};defer r.Close()
+ if cmd=="detect"{
+ markers:=map[string]string{"go.mod":"go","Cargo.toml":"rust","package.json":"javascript","tsconfig.json":"typescript","pyproject.toml":"python","next.config.js":"nextjs","next.config.ts":"nextjs"}
+ for _,p:=range sorted(markers){st,e:=r.Lstat(p);if e==nil&&st.Mode().IsRegular(){fmt.Fprintln(w,markers[p],p)}}
+ fmt.Fprintln(w,"Hints only; confirm profiles and assurance manually.");return nil
+ }
+ l,e:=load(r);if e!=nil{return e}
+ switch cmd {
+ case "verify":if e=verify(r,l);e==nil{fmt.Fprintln(w,"Recorded hashes verified (not authenticity).")};return e
+ case "status":if l==nil{fmt.Fprintln(w,"Not installed.");return nil};return json.NewEncoder(w).Encode(l)
+ case "init","update","sync":
+ if cmd!="init"&&l==nil{return errors.New("not installed; use init")}
+ p,e:=selectNames(*ps,allowed);if e!=nil{return e};a,e:=selectNames(*as,[]string{"generic","codex","claude"});if e!=nil{return e}
+ if *ps==""&&l!=nil{p,e=selectNames(strings.Join(l.Profiles,","),allowed);if e!=nil{return e}}
+ if *as==""{a=[]string{"generic"};if l!=nil{a,e=selectNames(strings.Join(l.Adapters,","),[]string{"generic","codex","claude"});if e!=nil{return e}}}
+ count:=0;for _,v:=range []string{"standard","high","critical"}{if slices.Contains(p,v){count++}}
+ if count>1{return errors.New("choose at most one assurance profile")}
+ return install(r,l,p,a,*dry,w)
+ default:return fmt.Errorf("unknown command %q",cmd)
+ }
+}

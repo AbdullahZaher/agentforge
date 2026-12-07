@@ -1,5 +1,54 @@
 # AgentForge
 
-A vendor-neutral engineering reference and toolkit for safe, reproducible agent-assisted software development.
+**A portable engineering harness for agent-assisted software development.**
 
-The initial implementation is developed through a reviewed pull request.
+AgentForge provides reusable engineering instructions, eleven specialist roles, on-demand skills, composable technology profiles, work-package templates and a local installer. It is a reference toolkit, not an AI model or autonomous agent runtime.
+
+## Quick start (development preview)
+
+Requires Git and Go 1.25+ (use a supported, patched Go release). Review the source and choose an approved full commit before installing. No API keys, remote shell scripts, telemetry or external runtime dependencies are required by the CLI.
+
+    git clone https://github.com/AbdullahZaher/agentforge.git
+    cd agentforge
+    git checkout --detach <reviewed-full-commit-sha>
+    go test ./...
+    go build -o bin/agentforge ./cmd/agentforge
+
+From the target repository, run the built binary (use its absolute path if not on PATH):
+
+    agentforge detect
+    agentforge profiles
+    agentforge init --profiles go,postgresql,api,high --adapters generic,codex,claude --dry-run
+    agentforge init --profiles go,postgresql,api,high --adapters generic,codex,claude
+    agentforge verify
+    agentforge status
+
+Use a clean dedicated Git branch and review git diff before committing. Existing instructions are never silently overwritten: a conflicting unmanaged file blocks the whole preflight. In that case, manually retain the existing entry point and install with an adapter selection that does not collide, or integrate the canonical guidance by hand.
+
+## Start an agent
+
+Ask your agent to read AGENTS.md (or the generated vendor entry point), the installed core, the assigned role, applicable profiles and the local project facts. Give it a bounded work package. See [agent prompts](docs/PROMPTS.md).
+
+## Layout
+
+- [Core engineering policies](library/core/)
+- [Agent roles A01–A11](library/roles/)
+- [Reusable skills](library/skills/)
+- [Composable profiles](library/profiles/)
+- [Work templates](library/templates/)
+- [Architecture and design](docs/ARCHITECTURE.md)
+- [Installation and upgrades](docs/INSTALLATION.md)
+- [Security model](docs/SECURITY_MODEL.md)
+- [Orchestration guide](docs/ORCHESTRATION.md)
+- [Quality and release gates](docs/QUALITY.md)
+- [Adoption examples](docs/EXAMPLES.md)
+- [Reference sources](docs/REFERENCES.md)
+- [Roadmap and limits](docs/ROADMAP.md)
+
+## Status
+
+0.1.0-dev: local installation, deterministic embedded bundles, dry-run, digest lock, drift detection, conservative in-place sync/update, stack hints, generic instructions and Codex/Claude instruction and skill adapters. Roles and task scheduling are guidance, not an executing orchestrator. No independent certification, release signing, hosted agent execution or production readiness is claimed.
+
+Review the installed files and enforce permissions in the actual runtime. A Markdown policy is not a security boundary. No project-specific information belongs in this public reference.
+
+See SECURITY.md and CONTRIBUTING.md.

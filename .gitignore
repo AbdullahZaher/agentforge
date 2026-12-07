@@ -1,0 +1,8 @@
+/bin/
+/dist/
+*.test
+.env
+.env.*
+!.env.example
+.agentforge/local/private/
+evidence/private/
