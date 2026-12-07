@@ -143,7 +143,7 @@ func TestAlternateDiscoveryPreflightAndRecovery(t *testing.T) {
 	dir := t.TempDir()
 	putExtra(t, dir, "nested/.claude/agents/local.md", "local")
 	for _, args := range [][]string{{"init","--adapters","claude","--dry-run"},{"init","--adapters","claude"}} {
-		if err := invoke(t, dir, args...); err == nil {
+		if err := invoke(t, dir, args[0], args[1:]...); err == nil {
 			t.Fatal("accepted unsupported discovery input")
 		}
 	}
@@ -154,7 +154,7 @@ func TestAlternateDiscoveryPreflightAndRecovery(t *testing.T) {
 	_, _, _ = pendingFixture(t, dir, nil)
 	putExtra(t, dir, "AGENTS.override.md", "local")
 	for _, args := range [][]string{{"recover","--dry-run"},{"recover"}} {
-		if err := invoke(t, dir, args...); err == nil {
+		if err := invoke(t, dir, args[0], args[1:]...); err == nil {
 			t.Fatal("recovery accepted override")
 		}
 	}
