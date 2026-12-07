@@ -11,3 +11,5 @@ Installation first computes all desired paths, verifies any prior lock and prefl
 The CLI intentionally does not execute commands from project configuration, modify CI settings, create agents or access production. Future orchestration must use a capability-aware adapter, dependency graph, one accountable writer per scope, external permission enforcement and auditable evidence.
 
 Native role adapters produce namespaced Codex TOML and Claude Markdown files from the canonical roles. They do not set parent permissions or models except Claude model inheritance and the A11 read-only tool list. Vendor runtime compatibility must be separately qualified.
+
+Context and planning commands read the verified installed bundle, then output role-specific context paths or an advisory ready-task batch. Planning does not execute tasks. dev.2 and dev.3 share a byte-identical renderer and canonical library; only these known versions can use this migration. Remove the alias before any rendered content changes, or preserve the historical verifier.

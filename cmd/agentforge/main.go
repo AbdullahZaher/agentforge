@@ -105,9 +105,9 @@ func validManaged(p string)bool {
 }
 func load(r *os.Root)(*lock,error){
  b,e:=read(r,lockPath);if errors.Is(e,fs.ErrNotExist){return nil,nil};if e!=nil{return nil,e}
- var l lock;d:=json.NewDecoder(bytes.NewReader(b));d.DisallowUnknownFields();if e=d.Decode(&l);e!=nil{return nil,e}
- if e=d.Decode(new(any));e!=io.EOF{return nil,errors.New("trailing lock data")}
- if l.Schema!=1||l.Version!=forge.Version||len(l.Files)==0{return nil,errors.New("unsupported lock schema or version; use the original CLI to verify and review a migration")}
+ var l lock
+ if e=decodeStrict(b,&l);e!=nil{return nil,e}
+ if l.Schema!=1||!supportedVersion(l.Version)||len(l.Files)==0{return nil,errors.New("unsupported lock schema or version; use the original CLI to verify and review a migration")}
  if e:=validateSelection(l.Profiles,l.Adapters);e!=nil{return nil,e}
  for p,h:=range l.Files {raw,e:=hex.DecodeString(h);if !validManaged(p)||e!=nil||len(raw)!=32{return nil,fmt.Errorf("invalid lock entry %q",p)}}
  return &l,nil
@@ -161,11 +161,14 @@ func install(r *os.Root,l *lock,ps,as []string,dry bool,w io.Writer)error{
  return nil
 }
 func run(args []string,w io.Writer)error{
- if len(args)==0||args[0]=="help"||args[0]=="--help" {fmt.Fprintln(w,"agentforge <init|update|sync|verify|status|detect|profiles|version> [--root DIR] [--profiles LIST] [--adapters LIST] [--dry-run]");return nil}
+ if len(args)==0||args[0]=="help"||args[0]=="--help" {fmt.Fprintln(w,"agentforge <init|update|sync|verify|status|detect|profiles|context|plan|version> [--root DIR] [--profiles LIST] [--adapters LIST] [--dry-run]");return nil}
  cmd:=args[0];f:=flag.NewFlagSet(cmd,flag.ContinueOnError);f.SetOutput(w)
  root:=f.String("root",".","target directory");ps:=f.String("profiles","","comma-separated profile names");as:=f.String("adapters","","generic,codex,claude,manual");dry:=f.Bool("dry-run",false,"preview without writing")
+ role:=f.String("role","","context role, e.g. A03");tasks:=f.String("tasks","work/tasks.json","project-relative task registry")
  if e:=f.Parse(args[1:]);e!=nil{return e};if f.NArg()!=0{return errors.New("unexpected arguments")}
  if cmd!="init"&&cmd!="sync"&&cmd!="update"&&(*ps!=""||*as!=""||*dry){return errors.New("installation flags require init, sync or update")}
+ if cmd!="context"&&*role!=""{return errors.New("--role requires context")}
+ if cmd!="plan"&&*tasks!="work/tasks.json"{return errors.New("--tasks requires plan")}
  if cmd=="version"{fmt.Fprintln(w,forge.Version);return nil}
  allowed,e:=profiles();if e!=nil{return e};if cmd=="profiles"{fmt.Fprintln(w,strings.Join(allowed,"\n"));return nil}
  abs,e:=filepath.Abs(*root);if e!=nil{return e};r,e:=os.OpenRoot(abs);if e!=nil{return e};defer r.Close()
@@ -177,6 +180,8 @@ func run(args []string,w io.Writer)error{
  l,e:=load(r);if e!=nil{return e}
  switch cmd {
  case "verify":if e=verify(r,l);e==nil{fmt.Fprintln(w,"Embedded bundle inventory and installed hashes verified (not source provenance).")};return e
+ case "context":if e=verify(r,l);e!=nil{return e};return printContext(l,*role,w)
+ case "plan":if e=verify(r,l);e!=nil{return e};return planFile(r,*tasks,w)
  case "status":if l==nil{fmt.Fprintln(w,"Not installed.");return nil};return json.NewEncoder(w).Encode(l)
  case "init","update","sync":
  if cmd!="init"&&l==nil{return errors.New("not installed; use init")}

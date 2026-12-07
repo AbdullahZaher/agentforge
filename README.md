@@ -6,7 +6,7 @@ AgentForge provides reusable engineering instructions, eleven specialist roles, 
 
 ## Quick start (development preview)
 
-Requires Git and Go 1.25+ (use a supported, patched Go release). Review the source and choose an approved full commit before installing. No API keys, remote shell scripts, telemetry or external runtime dependencies are required by the CLI.
+Requires Git and Go 1.26.11+ (use a supported, patched Go release). Review the source and choose an approved full commit before installing. No API keys, remote shell scripts, telemetry or external runtime dependencies are required by the CLI.
 
     git clone https://github.com/AbdullahZaher/agentforge.git
     cd agentforge
@@ -47,8 +47,10 @@ Ask your agent to read AGENTS.md (or the generated vendor entry point), the inst
 
 ## Status
 
-0.1.0-dev.2: local installation, deterministic embedded bundles, dry-run, digest lock, drift detection, conservative same-bundle sync/update, stack hints, generic instructions and Codex/Claude instruction, skill and native role adapters. Roles and task scheduling are guidance, not an executing orchestrator. Cross-version migration is fail-closed until a verified migration design is implemented. No independent certification, release signing, hosted agent execution or production readiness is claimed.
+0.1.0-dev.3: local installation, deterministic embedded bundles, dry-run, digest lock, drift detection, conservative same-bundle sync/update, stack hints, generic instructions and Codex/Claude instruction, skill and native role adapters. Roles and task scheduling are guidance, not an executing orchestrator. Upgrade from dev.2 is supported for the unchanged embedded bundle; other versions fail closed. The context and plan commands provide verified context paths and advisory dependency-aware task batches. No independent certification, release signing, hosted agent execution or production readiness is claimed.
 
 Review the installed files and enforce permissions in the actual runtime. A Markdown policy is not a security boundary. No project-specific information belongs in this public reference.
 
 See SECURITY.md and CONTRIBUTING.md.
+
+See [task planning](docs/PLANNING.md). The CLI never launches agents or enforces task write permissions.
