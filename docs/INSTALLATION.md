@@ -49,3 +49,7 @@ Never normalize a drifted file blindly; compare against the trusted canonical bu
 For a release-sensitive review, independently approve the exact lock file hash and store it outside the target project, then run verify --expect-lock-sha256 <approved-hash>. The same option applies to context and plan. Obtain a new approval after a legitimate upgrade; never derive the expected hash from an untrusted lock at verification time.
 
 Earlier unmerged 1.0.0 development builds were not released or assigned a stable bundle identity. Their lock is not accepted as a historical released version; if used in a disposable worktree, finish pending operations with that exact original build, then use the reviewed backup/move/reinstall procedure rather than relabeling its lock. Supported automatic upgrade sources are dev.2, dev.3 and dev.4 only. Update project-owned skill references explicitly after migration.
+
+### Strict discovery and worktrees
+
+For Codex and Claude native adapters, keep linked worktrees outside the verified project directory. In-repository worktrees (including Claude Code's native worktree creation) with nested native definitions are unsupported and can block root commands, including recovery and abort. Unreadable directories can also block scanning. Verify each external worktree independently. See ADAPTERS.md and ORCHESTRATION.md. Preserve all work before using normal Git worktree cleanup; do not force-remove local changes.
