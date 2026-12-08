@@ -18,7 +18,7 @@ The lock is not a signature or proof of provenance. Verification checks the sele
 
 Ordinary write errors trigger best-effort restoration of completed writes; no process-crash recovery guarantee is provided. Review filesystem changes after any failed installation.
 
-Require Go 1.26.11 or a newer supported patched release; GO-2026-4970 affected earlier os.Root versions. Strict JSON input rejects duplicate keys (including case aliases), excessive nesting, invalid UTF-8, unknown fields and trailing data. Task planning is advisory and does not enforce write permissions; symlinks and alternate filesystem names require separate sandbox enforcement.
+Require Go 1.26.12 or a newer supported patched release; The December 2026 security patch is the minimum for this release; GO-2026-4970 was addressed in the preceding os.Root security fixes. Strict JSON input rejects duplicate keys (including case aliases), excessive nesting, invalid UTF-8, unknown fields and trailing data. Task planning is advisory and does not enforce write permissions; symlinks and alternate filesystem names require separate sandbox enforcement.
 
 Historical migration verifies old managed bytes against a frozen canonical snapshot before adding or replacing files. Unknown historical versions and removal migrations are blocked. Candidate artifacts are built with no publication credentials; reproducibility is checked within one CI job, not across independently administered builders.
 

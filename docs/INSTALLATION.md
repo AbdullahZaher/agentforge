@@ -1,6 +1,6 @@
 # Installation and updates
 
-Build from a reviewed commit with Go 1.26.11 or newer on a supported, patched release line. Run the CLI from a clean, dedicated branch in the target directory. The optional --root flag selects an existing directory. All commands are local. detect is heuristic and does not assert architecture or risk.
+Build from a reviewed commit with Go 1.26.12 or newer on a supported, patched release line. Run the CLI from a clean, dedicated branch in the target directory. The optional --root flag selects an existing directory. All commands are local. detect is heuristic and does not assert architecture or risk.
 
 1. Run detect and profiles; select explicit profiles and adapters.
 2. Run init with --dry-run; inspect planned paths. Run the same command without dry-run.

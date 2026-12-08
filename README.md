@@ -6,7 +6,7 @@ AgentForge provides reusable engineering instructions, eleven specialist roles, 
 
 ## Quick start (release candidate from reviewed source)
 
-Requires Git and Go 1.26.11+ (use a supported, patched Go release). Review the source and choose an approved full commit before installing. No API keys, remote shell scripts, telemetry or external runtime dependencies are required by the CLI.
+Requires Git and Go 1.26.12+ (use a supported, patched Go release). Review the source and choose an approved full commit before installing. No API keys, remote shell scripts, telemetry or external runtime dependencies are required by the CLI.
 
     git clone https://github.com/AbdullahZaher/agentforge.git
     cd agentforge
