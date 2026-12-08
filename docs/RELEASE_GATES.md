@@ -27,3 +27,5 @@ Before publication, verify the latest supported Go security patch line (includin
 Namespace gate: verify all canonical and selected vendor skills use identical agentforge- IDs, exact directory/frontmatter agreement and no unprefixed aliases. Validate historical migrations, recovery and abort over the full retired inventory; verify actual client discovery and the vendor built-in skill remains available where applicable.
 
 Strict native worktree compatibility is limited to externally located worker checkouts. Record the in-repository worktree rejection and supported external-worktree control, confirm no mutation on rejection, and require reviewer acceptance of this documented compatibility limitation before merge. See ADAPTERS.md and ORCHESTRATION.md.
+
+Record the linked-worktree configuration inheritance limitation separately from the nested-worktree rejection. Review effective main-checkout and worker configuration sources and use independently controlled read-only review environments. Require explicit reviewer acceptance of the documented boundary and evidence from the applicable tested client versions; external placement alone is not an isolation test.
