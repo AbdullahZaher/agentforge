@@ -22,12 +22,24 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
         with:
-          go-version: '1.26.x'
+          go-version: '1.26.12'
           check-latest: true
           cache: false
+      - name: Verify exact qualification toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          go version
+          test "$(go env GOVERSION)" = go1.26.12
       - run: go version
         env:
           GOTOOLCHAIN: local
+      - name: Require gofmt-clean source
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=$(gofmt -l bundle.go cmd/agentforge/*.go)
+          if [ -n "$files" ]; then printf '%s\n' "$files"; exit 1; fi
       - run: go vet ./...
       - run: go test -race ./...
       - run: go build ./cmd/agentforge
@@ -41,9 +53,15 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
         with:
-          go-version: '1.26.x'
+          go-version: '1.26.12'
           check-latest: true
           cache: false
+      - name: Verify exact qualification toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          go version
+          test "$(go env GOVERSION)" = go1.26.12
       - name: Cross-build and compare reproducible binaries
         shell: bash
         env:
@@ -95,7 +113,17 @@ jobs:
               parts = p.read_text(encoding="utf-8").split("---\n", 2)
               assert len(parts) == 3 and parts[0] == "" and parts[2].strip()
               assert f"name: {p.stem}\n" in parts[1] and p.stem in names
-          print("Adapter static format checks passed; vendor runtime NOT RUN")
+          skill_ids = ["agentforge-bug-fixing","agentforge-ci-remediation","agentforge-code-review","agentforge-database-migration","agentforge-handoff","agentforge-performance-analysis","agentforge-release-certification","agentforge-repository-analysis","agentforge-security-audit","agentforge-test-generation"]
+          canonical = root / ".agentforge/managed/skills"
+          for skill_root in (canonical, root / ".agents/skills", root / ".claude/skills"):
+              assert sorted(p.name for p in skill_root.iterdir()) == sorted(skill_ids)
+              for name in skill_ids:
+                  file = skill_root / name / "SKILL.md"
+                  content = file.read_bytes()
+                  assert content == (canonical / name / "SKILL.md").read_bytes()
+                  header = content.decode("utf-8").split("---\n", 2)[1]
+                  assert [line for line in header.splitlines() if line.startswith("name:")] == ["name: " + name]
+          print("Adapter static format and unified namespace checks passed; vendor runtime NOT RUN")
           PY
           "$bin" context --root "$target" --role A03
           mkdir "$target/work"
@@ -119,15 +147,41 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
         with:
-          go-version: '1.26.x'
+          go-version: '1.26.12'
           check-latest: true
           cache: false
+      - name: Verify exact qualification toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          go version
+          test "$(go env GOVERSION)" = go1.26.12
       - name: Scan reachable known vulnerabilities
         shell: bash
         run: |
           set -euo pipefail
           GOBIN="$RUNNER_TEMP" go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
-          "$RUNNER_TEMP/govulncheck" ./...
+          "$RUNNER_TEMP/govulncheck" -show verbose ./...
+          "$RUNNER_TEMP/govulncheck" -json ./... > "$RUNNER_TEMP/govulncheck.json"
+          python3 - "$RUNNER_TEMP/govulncheck.json" <<'PY'
+          import json, pathlib, sys
+          raw = pathlib.Path(sys.argv[1]).read_text()
+          decoder = json.JSONDecoder()
+          configs = []
+          findings = 0
+          while raw.strip():
+              obj, end = decoder.raw_decode(raw.lstrip())
+              raw = raw.lstrip()[end:]
+              if "config" in obj:
+                  configs.append(obj["config"])
+              if "finding" in obj:
+                  findings += 1
+          if len(configs) != 1 or not configs[0].get("db_last_modified"):
+              raise SystemExit("Missing vulnerability database timestamp")
+          print("Vulnerability scan metadata: " + json.dumps(configs[0], sort_keys=True))
+          # Text mode above is the authoritative reachable-vulnerability exit gate.
+          print("Structured scan finding records:", findings)
+          PY
       - name: Verify canonical bundle uses no third-party runtime modules
         shell: bash
         run: |

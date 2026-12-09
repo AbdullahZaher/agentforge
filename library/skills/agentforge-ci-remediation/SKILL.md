@@ -1,5 +1,5 @@
 ---
-name: ci-remediation
+name: agentforge-ci-remediation
 description: Diagnose failing CI without weakening controls when assigned an appropriate work package.
 ---
 

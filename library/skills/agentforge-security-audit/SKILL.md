@@ -1,5 +1,5 @@
 ---
-name: security-audit
+name: agentforge-security-audit
 description: Assess authorized code and trust boundaries when assigned an appropriate work package.
 ---
 

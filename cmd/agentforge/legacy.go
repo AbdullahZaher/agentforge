@@ -1,9 +1,9 @@
 package main
 
 import (
-	"fmt"
 	"encoding/json"
 	"errors"
+	"fmt"
 	forge "github.com/AbdullahZaher/agentforge"
 	"path"
 	"slices"
@@ -43,24 +43,50 @@ func legacyNativeRole(rel string, content []byte, adapters []string) map[string]
 
 const legacyEntry = "# AgentForge instructions\n\nRead .agentforge/managed/core/ENGINEERING.md, SECURITY.md, ORCHESTRATION.md, QUALITY.md and CONTEXT.md (all in that core directory). Load only the assigned role, relevant profiles and task. Read existing project-owned architecture, requirements, security policies and commands; never invent missing facts. Use templates under .agentforge/managed/templates. Do not weaken existing policies. No production access or self-certification.\n"
 
-// Frozen canonical content and role renderer for dev.2/dev.3. Do not edit.
-func renderVersion(version string,ps,as []string)(map[string][]byte,error){
- if version==forge.Version{return render(ps,as)}
- if version!="0.1.0-dev.2"&&version!="0.1.0-dev.3"{return nil,errors.New("unsupported historical version")}
- if err:=validateSelection(ps,as);err!=nil{return nil,err}
- var library map[string]string
- if err:=json.Unmarshal(forge.LegacyBundle,&library);err!=nil{return nil,err}
- out:=map[string][]byte{}
- for rel,text:=range library{
-  if strings.HasPrefix(rel,"profiles/")&&!slices.Contains(ps,strings.TrimSuffix(path.Base(rel),".md")){continue}
-  b:=[]byte(text);out[managed+rel]=b
-  if strings.HasPrefix(rel,"roles/"){for p,v:=range legacyNativeRole(rel,b,as){out[p]=v}}
-  if strings.HasPrefix(rel,"skills/"){
-   if slices.Contains(as,"codex"){out[".agents/"+rel]=b}
-   if slices.Contains(as,"claude"){out[".claude/"+rel]=b}
-  }
- }
- if slices.Contains(as,"generic")||slices.Contains(as,"codex"){out["AGENTS.md"]=[]byte(legacyEntry)}
- if slices.Contains(as,"claude"){out["CLAUDE.md"]=[]byte(legacyEntry)}
- return out,nil
+// Frozen canonical content and role renderer for dev.2/dev.3/dev.4. Do not edit.
+func renderVersion(version string, ps, as []string) (map[string][]byte, error) {
+	if version == forge.Version {
+		return render(ps, as)
+	}
+	if version != "0.1.0-dev.2" && version != "0.1.0-dev.3" && version != "0.1.0-dev.4" {
+		return nil, errors.New("unsupported historical version")
+	}
+	if err := validateSelection(ps, as); err != nil {
+		return nil, err
+	}
+	var library map[string]string
+	if err := json.Unmarshal(forge.LegacyBundle, &library); err != nil {
+		return nil, err
+	}
+	if version == "0.1.0-dev.4" {
+		library["templates/TASKS.json"] = string(forge.LegacyDev4Tasks)
+	}
+	out := map[string][]byte{}
+	for rel, text := range library {
+		if strings.HasPrefix(rel, "profiles/") && !slices.Contains(ps, strings.TrimSuffix(path.Base(rel), ".md")) {
+			continue
+		}
+		b := []byte(text)
+		out[managed+rel] = b
+		if strings.HasPrefix(rel, "roles/") {
+			for p, v := range legacyNativeRole(rel, b, as) {
+				out[p] = v
+			}
+		}
+		if strings.HasPrefix(rel, "skills/") {
+			if slices.Contains(as, "codex") {
+				out[".agents/"+rel] = b
+			}
+			if slices.Contains(as, "claude") {
+				out[".claude/"+rel] = b
+			}
+		}
+	}
+	if slices.Contains(as, "generic") || slices.Contains(as, "codex") {
+		out["AGENTS.md"] = []byte(legacyEntry)
+	}
+	if slices.Contains(as, "claude") {
+		out["CLAUDE.md"] = []byte(legacyEntry)
+	}
+	return out, nil
 }

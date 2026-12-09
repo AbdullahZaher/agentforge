@@ -1,5 +1,5 @@
 ---
-name: repository-analysis
+name: agentforge-repository-analysis
 description: Locate relevant modules and contracts when assigned an appropriate work package.
 ---
 

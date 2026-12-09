@@ -1,5 +1,5 @@
 ---
-name: release-certification
+name: agentforge-release-certification
 description: Review release evidence independently when assigned an appropriate work package.
 ---
 

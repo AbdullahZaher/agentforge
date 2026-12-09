@@ -1,5 +1,5 @@
 ---
-name: bug-fixing
+name: agentforge-bug-fixing
 description: Fix a bounded reproducible defect when assigned an appropriate work package.
 ---
 

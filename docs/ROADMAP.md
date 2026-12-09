@@ -1,17 +1,11 @@
 # Roadmap
 
-Current development preview: portable content, local CLI, deterministic rendering, lock verification and three entry-point adapters.
+Current source candidate: 1.0.0, unreleased. Apache-2.0 is approved. The initial scope is the offline installer and engineering reference, not an autonomous runtime.
 
-Next: independent security review, trusted cross-version upgrade migrations and crash-recovery strategy, vendor runtime smoke tests and additional native adapters, machine-readable work-package validation and DAG planning, more technology profiles, signed releases and verified reproducible builds.
+Implemented: embedded instructions, native adapter generation, canonical lock and scoped discovery checks, historical dev.2/dev.3/dev.4 upgrades, explicit intact-state recovery, context and advisory task planning, six-target builds, vulnerability scans and main-only provenance. No stable publication yet.
 
-Later: capability-aware execution adapters, reusable CI workflows, evidence validators, external policy integration and benchmark-based performance routing. None of these later items is advertised as implemented.
+Remaining release gates: exact-candidate CI and substantive independent review, real-model vendor tests, independently verified artifacts and provenance, patched toolchain, owner publication authorization. See RELEASING.md.
 
-Implemented in dev.3: strict JSON, advisory dependency-aware task planning and context path output, and a compatible dev.2 lock migration. Full historical bundle migrations and execution orchestration remain future work.
+Post-release only: optional broader adapter configuration support, additional adapters, capability-aware execution, evidence validators and benchmark-based routing. No unsupported future capability is claimed.
 
-Implemented in dev.4: frozen historical verifier for dev.2/dev.3 upgrades, a managed task registry example, and six-platform candidate cross-builds with repeat-build checksums. Crash-safe recovery, independent review and real vendor smoke tests remain open.
-
-Release hardening: explicit pending marker and recover command for intact interrupted operations. Power-loss durability and arbitrary partial-byte recovery are not claimed. No new execution features in the initial installer release scope.
-
-Initial release scope frozen to the local engineering reference and installer. Broader execution orchestration, additional adapters and infrastructure integrations are post-release work, subject to explicit approval. Release operator checklist is in RELEASING.md.
-
-Supply-chain hardening: version-pinned Go vulnerability scanning, no-third-party-runtime-modules check, and main-only artifact attestation after successful qualification. Proposed Apache-2.0 license awaits maintainer approval; no stable release yet.
+The initial candidate includes a unified skill namespace, a narrowly allowlisted historical namespace migration and explicit intact-state abort. Both require fresh independent qualification.
